@@ -31,7 +31,7 @@
                 <button name="action_report_vat_report" string="TAX Invoice"
                         type="object"
                         class="btn-primary"
-                        invisible="state != 'posted'"/>
+                        invisible="state != 'posted' or move_type not in ('out_invoice', 'out_refund')"/>
             </xpath>
             <xpath expr="//button[@name='action_print_pdf']" position="replace"/>
         </field>

@@ -1,0 +1,122 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* advanced_vat_invoice
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-30 07:00+0000\n"
+"PO-Revision-Date: 2026-10-30 07:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#. module: advanced_vat_invoice
+#: model_terms:ir.ui.view,arch_db:advanced_vat_invoice.view_company_form_inherit_arabic_details
+msgid "Bank Details"
+msgstr "بيانات المصرف البنكي"
+
+#. module: advanced_vat_invoice
+#: model_terms:ir.ui.view,arch_db:advanced_vat_invoice.view_company_form_inherit_arabic_details
+msgid "Bank Account Details"
+msgstr "بيانات الحساب البنكي"
+
+#. module: advanced_vat_invoice
+#: model_terms:ir.ui.view,arch_db:advanced_vat_invoice.view_company_form_inherit_arabic_details
+msgid "BANK ACCOUNT DETAILS"
+msgstr "بيانات الحساب البنكي"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__bank_account_name
+msgid "Account Name"
+msgstr "اسم الحساب"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__bank_account_number
+msgid "Account Number"
+msgstr "رقم الحساب"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__bank_name
+msgid "Bank Name"
+msgstr "اسم البنك"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__bank_iban
+msgid "IBAN"
+msgstr "رقم الحساب المصرفي الدولي (أيبان)"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__bank_swift
+msgid "SWIFT"
+msgstr "رمز السويفت لتحويل المصرفي / الدولي"
+
+#. module: advanced_vat_invoice
+msgid "AI Configuration"
+msgstr "إعدادات الذكاء الاصطناعي"
+
+#. module: advanced_vat_invoice
+msgid "General Information"
+msgstr "معلومات عامة"
+
+#. module: advanced_vat_invoice
+msgid "Branches"
+msgstr "الفروع"
+
+#. module: advanced_vat_invoice
+msgid "Company Arabic Details"
+msgstr "بيانات الشركة باللغة العربية"
+
+#. module: advanced_vat_invoice
+msgid "Company Arabic Information"
+msgstr "معلومات الشركة باللغة العربية"
+
+#. module: advanced_vat_invoice
+msgid "COMPANY ARABIC INFORMATION"
+msgstr "معلومات الشركة باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__company_arabic_name
+msgid "Company Arabic Name"
+msgstr "اسم الشركة باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_product_product__product_arabic_name
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_product_template__product_arabic_name
+#: model_terms:ir.ui.view,arch_db:advanced_vat_invoice.product_template_form_inherit_arabic
+msgid "Product Arabic Name"
+msgstr "اسم المنتج باللغة العربية"
+
+#. module: advanced_vat_invoice
+msgid "Arabic Address"
+msgstr "العنوان باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__street1_arabic
+msgid "Street 1 Arabic"
+msgstr "الشارع ١ باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__street2_arabic
+msgid "Street 2 Arabic"
+msgstr "الشارع ٢ باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__city_arabic
+msgid "City Arabic"
+msgstr "المدينة باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__state_arabic
+msgid "State Arabic"
+msgstr "الولاية باللغة العربية"
+
+#. module: advanced_vat_invoice
+#: model:ir.model.fields,field_description:advanced_vat_invoice.field_res_company__country_arabic
+msgid "Country Arabic"
+msgstr "الدولة باللغة العربية"

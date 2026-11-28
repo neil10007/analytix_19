@@ -24,14 +24,14 @@ class AccountMove(models.Model):
         return False
 
     def _check_draftable_qr(self):
-        """Raise ValidationError if a posted move has a generated QR code and user lacks permission."""
+        """Raise ValidationError if a posted customer invoice ('out_invoice') has a generated QR code and user lacks permission."""
         current_user = self.env.user
         can_reset, reason = current_user._check_reset_invoice_qr_permission()
         if can_reset:
             return
 
         for move in self:
-            if move.state == 'posted' and move._has_generated_qr_code():
+            if move.move_type == 'out_invoice' and move.state == 'posted' and move._has_generated_qr_code():
                 invoice_label = move.display_name or move.name or _("this document")
                 msg = _(
                     "You cannot reset invoice '%(invoice_name)s' to draft because it has already been posted "

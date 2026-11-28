@@ -178,3 +178,62 @@ class TestInvoiceReset360(TransactionCase):
         invoice_as_user = invoice.with_user(self.test_user)
         invoice_as_user.button_draft()
         self.assertEqual(invoice.state, 'draft')
+
+    def test_08_vendor_bill_unauthorized_user_can_reset(self):
+        """Vendor bills (in_invoice) can be reset to draft without validation error even by unauthorized users."""
+        self.env.company.vat = '300000000000003'
+        self.env['ir.config_parameter'].sudo().set_param('advanced_vat_invoice.generate_qr', 'automatically')
+        self.env.registry.clear_cache()
+
+        # Ensure test user has no permission
+        self.test_user.write({
+            'allow_invoice_reset_draft': False,
+            'reset_draft_valid_from': False,
+            'reset_draft_valid_until': False,
+            'group_ids': [(6, 0, [self.env.ref('account.group_account_invoice').id, self.env.ref('base.group_user').id])],
+        })
+
+        bill = self.env['account.move'].create({
+            'move_type': 'in_invoice',
+            'partner_id': self.partner.id,
+            'invoice_line_ids': [(0, 0, {
+                'product_id': self.product.id,
+                'name': 'Vendor Service',
+                'quantity': 1,
+                'price_unit': 100.0,
+            })],
+        })
+        bill.action_post()
+        self.assertEqual(bill.state, 'posted')
+
+        bill_as_user = bill.with_user(self.test_user)
+        # Should reset to draft without raising ValidationError
+        bill_as_user.button_draft()
+        self.assertEqual(bill.state, 'draft')
+
+    def test_09_journal_entry_unauthorized_user_can_reset(self):
+        """Journal entries (entry) can be reset to draft without validation error even by unauthorized users."""
+        # Ensure test user has no permission
+        self.test_user.write({
+            'allow_invoice_reset_draft': False,
+            'reset_draft_valid_from': False,
+            'reset_draft_valid_until': False,
+            'group_ids': [(6, 0, [self.env.ref('account.group_account_invoice').id, self.env.ref('base.group_user').id])],
+        })
+
+        account = self.env['account.account'].search([('company_ids', 'in', self.env.company.id)], limit=2)
+        if len(account) >= 2:
+            entry = self.env['account.move'].create({
+                'move_type': 'entry',
+                'line_ids': [
+                    (0, 0, {'account_id': account[0].id, 'debit': 100.0, 'credit': 0.0}),
+                    (0, 0, {'account_id': account[1].id, 'debit': 0.0, 'credit': 100.0}),
+                ],
+            })
+            entry.action_post()
+            self.assertEqual(entry.state, 'posted')
+
+            entry_as_user = entry.with_user(self.test_user)
+            entry_as_user.button_draft()
+            self.assertEqual(entry.state, 'draft')
+

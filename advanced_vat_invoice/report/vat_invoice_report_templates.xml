@@ -58,7 +58,7 @@
                         </div>
                     </td>
                     <td style="width: 35%; text-align: right; vertical-align: top; padding-top: 2px; border-color: white;">
-                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 65px; max-width: 220px; object-fit: contain; display: inline-block;" alt="Logo"/>
+                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 130px; max-width: 320px; object-fit: contain; display: inline-block;" alt="Logo"/>
                     </td>
                 </tr>
             </table>

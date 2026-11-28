@@ -1,18 +1,19 @@
 # Invoice Reset 360
 
-Odoo 19 module that restricts resetting posted invoices or vendor bills to draft once an official QR code has been generated, with granular user-level and time-period-based permission controls.
+Odoo 19 module that restricts resetting posted customer invoices (`out_invoice`) to draft once an official QR code has been generated, with granular user-level and time-period-based permission controls. Vendor bills, expenses, and miscellaneous journal entries are excluded from this restriction.
 
 ## Overview
 
-Under tax regulations and electronic invoicing compliance rules (such as ZATCA e-Invoicing in Saudi Arabia), once an invoice is finalized, posted, and its QR code is generated, the document is legally immutable. Modifying it or resetting it to draft is strictly prohibited for standard users. Any adjustments or cancellations must normally be handled via formal **Credit Notes** or **Debit Notes**.
+Under tax regulations and electronic invoicing compliance rules (such as ZATCA e-Invoicing in Saudi Arabia), once a customer invoice is finalized, posted, and its QR code is generated, the document is legally immutable. Modifying it or resetting it to draft is strictly prohibited for standard users. Any adjustments or cancellations must normally be handled via formal **Credit Notes** or **Debit Notes**. Vendor bills and internal journal entries are unaffected and can be reset without restriction.
 
-However, administrators may need to grant specific users authorization to reset invoices to draft, either permanently or for a temporary time period (e.g. audit windows, operational corrections).
+However, administrators may need to grant specific users authorization to reset customer invoices to draft, either permanently or for a temporary time period (e.g. audit windows, operational corrections).
 
-This module enforces the reset-to-draft restriction while providing an intuitive permission and validity period system for administrators.
+This module enforces the reset-to-draft restriction specifically on customer invoices (`out_invoice`) while providing an intuitive permission and validity period system for administrators.
 
 ## Features
 
-- **Automated Validation on Reset to Draft**: Intercepts `button_draft()` calls and raises a clear `ValidationError` if the invoice is posted with a generated QR code and the user lacks permission.
+- **Automated Validation on Reset to Draft (Customer Invoices Only)**: Intercepts `button_draft()` calls and raises a clear `ValidationError` if a customer invoice (`out_invoice`) is posted with a generated QR code and the user lacks permission.
+- **Excluded Bills & Entries**: Vendor bills (`in_invoice`), expenses, and journal entries (`entry`) are not blocked.
 - **Protection on Direct State Writes**: Also guards programmatic state writes (`write({'state': 'draft'})`).
 - **User-Specific Permissions**:
   - **Allow Reset to Draft (QR Invoices)**: Checkbox on user form (`res.users`).
