@@ -141,6 +141,11 @@ header,nav.navbar,.o_main_navbar,footer{display:none!important}
 /* Strip Odoo card chrome */
 .anlx_fw .card,.anlx_fw .card-body{border:none!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
 .anlx_fw .card-title,.anlx_fw .text-center.pb-3.border-bottom{display:none!important}
+.anlx_fw form.oe_login_form,.anlx_card form.oe_login_form,form.oe_login_form,form.oe_login_form.d-none,.oe_login_form.d-none{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
 
 /* Labels */
 .anlx_fw label.form-label,.anlx_fw label.col-form-label{
@@ -276,36 +281,54 @@ input#login,input[name="login"]{border-radius:10px!important;width:100%!importan
 
                 <script>
 (function(){
-  try{localStorage.removeItem('web.last_connected_users')}catch(e){}
+  // Clear both Odoo 19 key ('web.lastConnectedUser') and legacy keys to avoid triggering the user switcher
+  try{
+    localStorage.removeItem('web.lastConnectedUser');
+    localStorage.removeItem('web.last_connected_users');
+    sessionStorage.removeItem('web.lastConnectedUser');
+    sessionStorage.removeItem('web.last_connected_users');
+  }catch(e){}
+
+  function ensureLoginFormVisible(){
+    var form=document.querySelector('form.oe_login_form');
+    if(form &amp;&amp; form.classList.contains('d-none')){
+      form.classList.remove('d-none');
+    }
+    document.querySelectorAll('.o_user_switch_btn,.o_user_switch').forEach(function(e){
+      if(e.style.display!=='none') e.style.display='none';
+    });
+  }
 
   function clean(){
+    ensureLoginFormVisible();
     var f=document.querySelector('.anlx_fw');
     if(!f)return;
+
     // DB row
     var db=f.querySelector('input[name="db"],select[name="db"]');
-    if(db){var r=db.closest('.mb-3')||db.closest('.form-group')||db.parentElement;if(r)r.style.cssText+=';display:none!important'}
-    f.querySelectorAll('label[for="db"]').forEach(function(l){var r=l.closest('.mb-3')||l.closest('.form-group')||l.parentElement;if(r)r.style.cssText+=';display:none!important'});
+    if(db){var r=db.closest('.mb-3')||db.closest('.form-group')||db.parentElement;if(r &amp;&amp; r.style.display!=='none')r.style.display='none'}
+    f.querySelectorAll('label[for="db"]').forEach(function(l){var r=l.closest('.mb-3')||l.closest('.form-group')||l.parentElement;if(r &amp;&amp; r.style.display!=='none')r.style.display='none'});
+
     // Signup/passkey links
     f.querySelectorAll('a[href]').forEach(function(a){
-      if(a.href.includes('/web/signup')||a.href.includes('/odoo/signup')||a.href.includes('passkey')||a.textContent.toLowerCase().includes('passkey'))
-        a.style.cssText+=';display:none!important';
+      if(a.href.includes('/web/signup')||a.href.includes('/odoo/signup')||a.href.includes('passkey')||a.textContent.toLowerCase().includes('passkey')){
+        if(a.style.display!=='none') a.style.display='none';
+      }
     });
+
     // Hide "Log in as superuser" button
     f.querySelectorAll('a.btn').forEach(function(a){
       var t=a.textContent.trim().toLowerCase();
-      if(t.includes('superuser')) a.style.cssText+=';display:none!important';
+      if(t.includes('superuser') &amp;&amp; a.style.display!=='none') a.style.display='none';
     });
+
     // Separators / user switch
-    f.querySelectorAll('.o_login_separator').forEach(function(e){e.style.cssText+=';display:none!important'});
-    document.querySelectorAll('.o_user_switch_btn,.o_user_switch').forEach(function(e){e.style.cssText+=';display:none!important'});
-    document.querySelectorAll('button').forEach(function(b){if(b.textContent.trim().toLowerCase().includes('choose a user'))b.style.cssText+=';display:none!important'});
+    f.querySelectorAll('.o_login_separator').forEach(function(e){if(e.style.display!=='none')e.style.display='none'});
+    document.querySelectorAll('button').forEach(function(b){if(b.textContent.trim().toLowerCase().includes('choose a user') &amp;&amp; b.style.display!=='none')b.style.display='none'});
+
     // Email full-width
     var lg=document.querySelector('input#login,input[name="login"]');
-    if(lg){var ig=lg.closest('.input-group');if(ig){ig.style.cssText+=';display:block!important';ig.classList.remove('input-group')}lg.style.cssText+=';border-radius:10px!important;width:100%!important'}
-    // Force dark styling on all visible inputs (fight autofill)
-    f.querySelectorAll('input.form-control').forEach(function(inp){
-      inp.style.cssText+=';background:rgba(11,26,43,.6)!important;background-color:rgba(11,26,43,.6)!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important;-webkit-text-fill-color:#fff!important;';
-    });
+    if(lg){var ig=lg.closest('.input-group');if(ig &amp;&amp; ig.classList.contains('input-group')){ig.style.display='block';ig.classList.remove('input-group')}lg.style.borderRadius='10px';lg.style.width='100%'}
   }
 
   /* Remove "Skip to Content" link by text */
@@ -313,47 +336,17 @@ input#login,input[name="login"]{border-radius:10px!important;width:100%!importan
     document.querySelectorAll('a').forEach(function(a){
       var t=a.textContent.trim().toLowerCase();
       if(t==='skip to content'||t==='skip to main content'||a.href.endsWith('#content')){
-        a.style.cssText='display:none!important;visibility:hidden!important;position:absolute!important;left:-9999px!important';
+        a.style.display='none';
         if(a.parentElement &amp;&amp; a.parentElement.children.length===1) a.parentElement.style.display='none';
       }
     });
   }
 
-  /* Force dark on autofilled inputs */
-  function forceDarkInputs(){
-    // Inject dynamic style for autofill if not already injected
-    if(!document.getElementById('anlx_autofill_fix')){
-      var s=document.createElement('style');
-      s.id='anlx_autofill_fix';
-      s.textContent='input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active{-webkit-box-shadow:0 0 0 1000px #0d1e30 inset!important;box-shadow:0 0 0 1000px #0d1e30 inset!important;-webkit-text-fill-color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important;transition:background-color 5000s ease-in-out 0s!important;caret-color:#fff!important;color:#fff!important;font-size:14px!important;padding:14px 16px!important;}';
-      document.head.appendChild(s);
-    }
-    // Clone-replace inputs to break autofill state
-    var inputs=document.querySelectorAll('.anlx_fw input[name="login"],.anlx_fw input[name="password"]');
-    inputs.forEach(function(inp){
-      var cs=window.getComputedStyle(inp);
-      var bg=cs.backgroundColor;
-      // Detect autofill blue (232,240,254) or any light bg
-      if(bg.indexOf('232')!==-1||bg.indexOf('255')!==-1||bg.indexOf('246')!==-1||bg.indexOf('245')!==-1||bg==='rgb(255, 255, 255)'){
-        var val=inp.value;
-        var clone=inp.cloneNode(true);
-        clone.setAttribute('autocomplete','off');
-        clone.style.cssText='background:rgba(11,26,43,.6)!important;background-color:rgba(11,26,43,.6)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:10px!important;padding:14px 16px!important;font-size:14px!important;width:100%!important;outline:none!important;box-shadow:none!important;font-family:Inter,sans-serif!important;-webkit-appearance:none!important;';
-        inp.parentNode.replaceChild(clone,inp);
-        clone.value=val;
-      }
-    });
-  }
-
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){clean();removeSkip();forceDarkInputs();});
-  else{clean();removeSkip();forceDarkInputs();}
-  setTimeout(function(){clean();removeSkip();forceDarkInputs();},200);
-  setTimeout(function(){clean();removeSkip();forceDarkInputs();},500);
-  setTimeout(function(){clean();removeSkip();forceDarkInputs();},1000);
-  setTimeout(function(){forceDarkInputs();},2000);
-  setTimeout(function(){forceDarkInputs();},3000);
-
-
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){clean();removeSkip();});
+  else{clean();removeSkip();}
+  setTimeout(function(){clean();removeSkip();},100);
+  setTimeout(function(){clean();removeSkip();},300);
+  setTimeout(function(){clean();removeSkip();},600);
 })();
                 </script>
 
@@ -425,6 +418,15 @@ input#login,input[name="login"]{border-radius:10px!important;width:100%!importan
                 </div><!-- /stage -->
 
             </t>
+        </xpath>
+    </template>
+
+    <!-- Inherit web.login to completely disable the user switcher component and always render the login form -->
+    <template id="new_login" inherit_id="web.login" name="Analytix Login Form – Always Show Form" priority="25">
+        <xpath expr="//owl-component[@name='web.user_switch']" position="replace"/>
+        <xpath expr="//form" position="attributes">
+            <attribute name="class">oe_login_form</attribute>
+            <attribute name="t-attf-class">oe_login_form</attribute>
         </xpath>
     </template>
 

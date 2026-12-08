@@ -275,6 +275,15 @@ body, html {
 }
 .anlx_fw .card-title,
 .anlx_fw .text-center.pb-3.border-bottom { display: none !important; }
+.anlx_fw form.oe_login_form,
+.anlx_card form.oe_login_form,
+form.oe_login_form,
+form.oe_login_form.d-none,
+.oe_login_form.d-none {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
 
 /* ── Labels ──────────────────────────────────────────────── */
 .anlx_fw label.form-label,
