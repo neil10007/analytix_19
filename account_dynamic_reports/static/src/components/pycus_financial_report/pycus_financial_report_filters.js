@@ -38,8 +38,8 @@ export class PycusFinancialReportFilters extends PycusFilters {
         onMounted(() => {
             this.state.hide_zero_balance = this.props.filterValues.hide_zero_balance
             this.state.comparison_date_range = this.props.filterValues.comparison_date_range
-            this.state.comparison_date_from = luxon.DateTime.fromISO(this.props.filterValues.comparison_date_from)
-            this.state.comparison_date_to = luxon.DateTime.fromISO(this.props.filterValues.comparison_date_to)
+            this.state.comparison_date_from = this.props.filterValues.comparison_date_from ? luxon.DateTime.fromISO(this.props.filterValues.comparison_date_from) : false
+            this.state.comparison_date_to = this.props.filterValues.comparison_date_to ? luxon.DateTime.fromISO(this.props.filterValues.comparison_date_to) : false
             this.state.defaultJournalValues = this.props.filterValues.defaultJournalValues
         });
 
@@ -56,11 +56,17 @@ export class PycusFinancialReportFilters extends PycusFilters {
 
     onComparisonDateFromChanged(dateFrom) {
         this.state.comparison_date_from = dateFrom
+        if (this.state.comparison_date_range && this.state.comparison_date_range.selectedValue) {
+            this.state.comparison_date_range.selectedValue.value = false
+        }
         this.props.updateValues(this)
     }
 
     onComparisonDateToChanged(dateTo) {
         this.state.comparison_date_to = dateTo
+        if (this.state.comparison_date_range && this.state.comparison_date_range.selectedValue) {
+            this.state.comparison_date_range.selectedValue.value = false
+        }
         this.props.updateValues(this)
     }
 }

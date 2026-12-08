@@ -33,7 +33,7 @@ class InsReportGeneralLedger(models.AbstractModel):
         return main_lines
 
     def _get_sub_lines(self, wiz_id, id_list, account_id):
-        sub_lines = wiz_id.prepare_detailed_lines(id_list, [], account_id)
+        sub_lines = wiz_id.prepare_detailed_lines(id_list or [], [], account_id)
         return sub_lines
 
 

@@ -276,11 +276,18 @@ class InsPartnerLedger(models.TransientModel):
             where += " AND a.account_type = 'liability_payable'"
 
         if mode == 'strict':
-            where += ''' AND l.date >= '%s' AND l.date <= '%s' ''' % (self.date_from, self.date_to)
+            if self.date_from:
+                where += ''' AND l.date >= '%s' ''' % self.date_from
+            if self.date_to:
+                where += ''' AND l.date <= '%s' ''' % self.date_to
         elif mode == 'initial':
-            where += ''' AND l.date < '%s' ''' % self.date_from
+            if self.date_from:
+                where += ''' AND l.date < '%s' ''' % self.date_from
+            else:
+                where += ' AND (1=0) '
         else:
-            where += ''' AND l.date <= '%s' ''' % self.date_to
+            if self.date_to:
+                where += ''' AND l.date <= '%s' ''' % self.date_to
 
         return where
 
@@ -331,7 +338,7 @@ class InsPartnerLedger(models.TransientModel):
             # Current
             sql = ('''
                 SELECT
-                    array_agg(l.id) AS id_list,
+                    COALESCE(array_agg(l.id), ARRAY[]::integer[]) AS id_list,
                     COUNT(l.id) AS size,
                     COALESCE(SUM(l.debit),0) AS debit, 
                     COALESCE(SUM(l.credit),0) AS credit, 
@@ -347,6 +354,8 @@ class InsPartnerLedger(models.TransientModel):
             res = cr.dictfetchone() or {}
 
             result.update(res)
+            if not result.get('id_list'):
+                result['id_list'] = []
             # Extra args
             result.update(
                 {
@@ -386,38 +395,40 @@ class InsPartnerLedger(models.TransientModel):
             final_list.append(dt_initial)
 
         # Current
-        where_current = self.prepare_where(mode='strict') + ' AND l.id in %s ' % str(
-            tuple(move_line_ids or []) + tuple([0, 0]))
-        sql = ('''
-                SELECT
-                    'strict' AS ttype,
-                    l.id AS lid,
-                    l.date AS ldate, 
-                    l.matching_number,
-                    l.date_maturity,
-                    j.code AS lcode,
-                    a.name ->> '%s' AS account_name,
-                    a.code AS account_code,
-                    m.name AS move_name,
-                    m.id AS move_id,
-                    l.currency_id AS currency_id,
-                    l.name AS lname,
-                    CASE
-                        WHEN l.currency_id <> l.company_currency_id THEN l.amount_currency
-                        ELSE 0
-                    END AS amount_currency,
-                    l.debit AS debit,
-                    l.credit AS credit,
-                    l.balance AS balance
-                    ''' % lang_code + self.prepare_from() + where_current +
-               ''' AND l.partner_id = %s 
-               GROUP BY
-                   l.date, l.id, m.id, l.matching_number,
-                    l.date_maturity, j.code, a.name, l.currency_id, a.code, m.name, l.name, l.debit, l.credit, l.amount_currency
-               ORDER BY l.date
-           ''' % partner_id)
-        cr.execute(sql)
-        final_list += cr.dictfetchall()
+        move_line_ids = move_line_ids or []
+        if move_line_ids:
+            where_current = self.prepare_where(mode='strict') + ' AND l.id in %s ' % str(
+                tuple(move_line_ids) + (0, 0))
+            sql = ('''
+                    SELECT
+                        'strict' AS ttype,
+                        l.id AS lid,
+                        l.date AS ldate, 
+                        l.matching_number,
+                        l.date_maturity,
+                        j.code AS lcode,
+                        a.name ->> '%s' AS account_name,
+                        a.code AS account_code,
+                        m.name AS move_name,
+                        m.id AS move_id,
+                        l.currency_id AS currency_id,
+                        l.name AS lname,
+                        CASE
+                            WHEN l.currency_id <> l.company_currency_id THEN l.amount_currency
+                            ELSE 0
+                        END AS amount_currency,
+                        l.debit AS debit,
+                        l.credit AS credit,
+                        l.balance AS balance
+                        ''' % lang_code + self.prepare_from() + where_current +
+                   ''' AND l.partner_id = %s 
+                   GROUP BY
+                       l.date, l.id, m.id, l.matching_number,
+                        l.date_maturity, j.code, a.name, l.currency_id, a.code, m.name, l.name, l.debit, l.credit, l.amount_currency
+                   ORDER BY l.date
+               ''' % partner_id)
+            cr.execute(sql)
+            final_list += cr.dictfetchall()
         # Ending
         if self.include_initial_balance == 'yes':
             where_ending = self.prepare_where(mode='ending')
@@ -437,15 +448,16 @@ class InsPartnerLedger(models.TransientModel):
         return final_list
 
     def prepare_values_for_component(self):
-        self.onchange_date_range()
-        # Write computed dates back to the record (onchange only sets in-memory values)
-        write_vals = {}
-        if self.date_from:
-            write_vals['date_from'] = self.date_from
-        if self.date_to:
-            write_vals['date_to'] = self.date_to
-        if write_vals:
-            self.write(write_vals)
+        if self.date_range and (not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            # Write computed dates back to the record (onchange only sets in-memory values)
+            write_vals = {}
+            if self.date_from:
+                write_vals['date_from'] = self.date_from
+            if self.date_to:
+                write_vals['date_to'] = self.date_to
+            if write_vals:
+                self.write(write_vals)
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.partner.ledger')], limit=1)
 
         date_range = {'choices': [], 'selectedValue': {'value': self.date_range}}
@@ -490,6 +502,9 @@ class InsPartnerLedger(models.TransientModel):
 
     def update_values_from_component(self, vals):
         update_dict = {}
+        old_date_range = self.date_range
+        old_date_from = self.date_from
+        old_date_to = self.date_to
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.partner.ledger')], limit=1)
         for field in model_id.field_id:
             if field.name in vals.keys():
@@ -499,11 +514,33 @@ class InsPartnerLedger(models.TransientModel):
                     else:
                         update_dict.update({field.name: [(5,)]})
                 if field.ttype == 'selection':
-                    update_dict.update({field.name: vals[field.name]['selectedValue']['value']})
+                    sel_val = vals[field.name]['selectedValue'].get('value')
+                    update_dict.update({field.name: sel_val or False})
                 if field.ttype == 'date':
-                    update_dict.update({field.name: vals[field.name]})
+                    date_val = vals[field.name]
+                    if isinstance(date_val, str) and len(date_val) >= 10:
+                        date_val = date_val[:10]
+                    update_dict.update({field.name: date_val or False})
+
+        new_date_range = update_dict.get('date_range', old_date_range)
+        new_date_from = fields.Date.to_date(update_dict['date_from']) if 'date_from' in update_dict else old_date_from
+        new_date_to = fields.Date.to_date(update_dict['date_to']) if 'date_to' in update_dict else old_date_to
+        date_range_changed = new_date_range != old_date_range
+        custom_dates_changed = (new_date_from != old_date_from or new_date_to != old_date_to)
+
+        if not date_range_changed and custom_dates_changed:
+            update_dict['date_range'] = False
+
         self.write(update_dict)
-        self.onchange_date_range()
+        if self.date_range and (date_range_changed or not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            write_dates = {}
+            if self.date_from:
+                write_dates['date_from'] = self.date_from
+            if self.date_to:
+                write_dates['date_to'] = self.date_to
+            if write_dates:
+                self.write(write_dates)
         return self.prepare_main_lines()
         # Query the account details and share here..
 
@@ -692,11 +729,11 @@ class InsPartnerLedger(models.TransientModel):
 
         # Write filters
         sheet_2.write(row_pos_2, 0, _('Date from'), format_header)
-        datestring = fields.Date.from_string(str(filter['date_from'])).strftime(lang_id.date_format)
+        datestring = fields.Date.from_string(str(filter['date_from'])).strftime(lang_id.date_format) if filter.get('date_from') else ''
         sheet_2.write(row_pos_2, 1, datestring or '', content_header_date)
         row_pos_2 += 1
         sheet_2.write(row_pos_2, 0, _('Date to'), format_header)
-        datestring = fields.Date.from_string(str(filter['date_to'])).strftime(lang_id.date_format)
+        datestring = fields.Date.from_string(str(filter['date_to'])).strftime(lang_id.date_format) if filter.get('date_to') else ''
         sheet_2.write(row_pos_2, 1, datestring or '', content_header_date)
         row_pos_2 += 1
         sheet_2.write(row_pos_2, 0, _('Target moves'), format_header)
@@ -753,7 +790,7 @@ class InsPartnerLedger(models.TransientModel):
                 sheet.write(row_pos, 8, '', line_header)
                 sheet.write(row_pos, 9, float(line.get('balance')), line_header)
 
-                sub_lines = record.prepare_detailed_lines(line.get('id_list'), line.get('partner_id'))
+                sub_lines = record.prepare_detailed_lines(line.get('id_list') or [], line.get('partner_id'))
 
                 for sub_line in sub_lines:
                     if sub_line.get('ttype') == 'initial':

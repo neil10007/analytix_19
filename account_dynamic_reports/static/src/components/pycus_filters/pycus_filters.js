@@ -28,12 +28,12 @@ export class PycusFilters extends Component {
             defaultJournalValues: this.props.filterValues.defaultJournalValues,
             defaultPartnerValues: this.props.filterValues.defaultPartnerValues,
             defaultAccountTagValues: this.props.filterValues.defaultAccountTagValues,
-            account_ids: [],
-            journal_ids: [],
-            partner_ids: [],
-            account_tag_ids: [],
-            date_from: luxon.DateTime.fromISO(this.props.filterValues.date_from),
-            date_to: luxon.DateTime.fromISO(this.props.filterValues.date_to),
+            account_ids: this.props.filterValues.defaultAccountValues || [],
+            journal_ids: this.props.filterValues.defaultJournalValues || [],
+            partner_ids: this.props.filterValues.defaultPartnerValues || [],
+            account_tag_ids: this.props.filterValues.defaultAccountTagValues || [],
+            date_from: this.props.filterValues.date_from ? luxon.DateTime.fromISO(this.props.filterValues.date_from) : false,
+            date_to: this.props.filterValues.date_to ? luxon.DateTime.fromISO(this.props.filterValues.date_to) : false,
             date_range: {
                 choices: [],
                 selectedValue: {}
@@ -45,8 +45,8 @@ export class PycusFilters extends Component {
         });
 
         onMounted(() => {
-            this.state.date_from = luxon.DateTime.fromISO(this.props.filterValues.date_from)
-            this.state.date_to = luxon.DateTime.fromISO(this.props.filterValues.date_to)
+            this.state.date_from = this.props.filterValues.date_from ? luxon.DateTime.fromISO(this.props.filterValues.date_from) : false
+            this.state.date_to = this.props.filterValues.date_to ? luxon.DateTime.fromISO(this.props.filterValues.date_to) : false
 
             this.state.date_range = this.props.filterValues.date_range
 
@@ -81,11 +81,17 @@ export class PycusFilters extends Component {
 
     onDateFromChanged(dateFrom) {
         this.state.date_from = dateFrom
+        if (this.state.date_range && this.state.date_range.selectedValue) {
+            this.state.date_range.selectedValue.value = false
+        }
         this.props.updateValues(this)
     }
 
     onDateToChanged(dateTo) {
         this.state.date_to = dateTo
+        if (this.state.date_range && this.state.date_range.selectedValue) {
+            this.state.date_range.selectedValue.value = false
+        }
         this.props.updateValues(this)
     }
 

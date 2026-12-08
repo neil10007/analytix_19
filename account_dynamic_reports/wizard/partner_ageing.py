@@ -241,7 +241,7 @@ class InsPartnerAgeing(models.TransientModel):
 
                 sql = """
                             SELECT
-                                array_agg(l.id) AS id_list,
+                                COALESCE(array_agg(l.id), ARRAY[]::integer[]) AS id_list,
                                 sum(
                                     l.balance
                                     ) AS balance,
@@ -429,7 +429,7 @@ class InsPartnerAgeing(models.TransientModel):
                 GROUP BY
                     l.date, l.date_maturity, m.id, m.name, j.code, a.code, cc.id, l.id
                 
-            """ % str(tuple(move_line_ids) + tuple([0]))
+            """ % str(tuple(move_line_ids or []) + (0, 0))
 
             self.env.cr.execute(select + sql)
             final_list = self.env.cr.dictfetchall() or []

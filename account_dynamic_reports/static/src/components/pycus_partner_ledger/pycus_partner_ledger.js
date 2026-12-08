@@ -42,7 +42,7 @@ export class PycusPartnerLedger extends Component {
                     glWizardId = await this.ormService.call('ins.partner.ledger', 'create', [{}]);
                 }
                 this.state.activeId = glWizardId
-                this.readGlWizard(glWizardId);
+                await this.readGlWizard(glWizardId);
             } catch (error) {
                 console.log("Error on GL Creation", error)
             }
@@ -61,11 +61,17 @@ export class PycusPartnerLedger extends Component {
             this.showSpinner()
             //update_values_from_component
             this.state.isFilterVisible = false;
-            const filter_values = this.state.filterValues
+            const filter_values = { ...this.state.filterValues };
+            if (filter_values.date_from && typeof filter_values.date_from.toISODate === 'function') {
+                filter_values.date_from = serializeDate(filter_values.date_from);
+            }
+            if (filter_values.date_to && typeof filter_values.date_to.toISODate === 'function') {
+                filter_values.date_to = serializeDate(filter_values.date_to);
+            }
             try {
                 const gl_lines = await this.ormService.call('ins.partner.ledger', 'update_values_from_component', [this.state.activeId, filter_values]); // Choose relevant fields
                 this.state.gl_lines = gl_lines
-                this.readGlWizard()
+                await this.readGlWizard()
               } catch (error) {
                 console.error("Error reading record:", error);
               }

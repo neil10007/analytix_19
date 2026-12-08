@@ -385,7 +385,7 @@ class InsTrialBalance(models.TransientModel):
         cr = self.env.cr
         if mode == 'strict':
             select = """ SELECT
-                    array_agg(l.id) AS id_list,
+                    COALESCE(array_agg(l.id), ARRAY[]::integer[]) AS id_list,
                     COUNT(l.id) AS size,
                     EXTRACT(HOUR FROM CURRENT_TIME)::TEXT || ':' ||
                     EXTRACT(MINUTE FROM CURRENT_TIME)::TEXT || ':' ||
@@ -596,29 +596,31 @@ class InsTrialBalance(models.TransientModel):
         final_list.append(dt_initial)
 
         # Current
-        where_current = self.prepare_where(mode='strict') + ' AND l.id in %s ' % str(
-            tuple(move_line_ids) + tuple([0]))
-        sql = ('''
-                SELECT
-                    'strict' AS ttype,
-                    l.id AS lid,
-                    l.date AS ldate,
-                    j.code AS lcode,
-                    p.name AS partner_name,
-                    m.name AS move_name,
-                    m.id AS move_id,
-                    l.name AS lname,
-                    l.debit AS debit,
-                    l.credit AS credit,
-                    (l.debit - l.credit) AS balance
-                    ''' + self.prepare_from() + where_current +
-               ''' AND l.account_id = %s 
-               GROUP BY
-                   l.date, l.id, m.id ,j.code, p.name, m.name, l.name, l.debit, l.credit
-               ORDER BY l.date
-           ''' % account_id)
-        cr.execute(sql)
-        final_list += cr.dictfetchall()
+        move_line_ids = move_line_ids or []
+        if move_line_ids:
+            where_current = self.prepare_where(mode='strict') + ' AND l.id in %s ' % str(
+                tuple(move_line_ids) + (0, 0))
+            sql = ('''
+                    SELECT
+                        'strict' AS ttype,
+                        l.id AS lid,
+                        l.date AS ldate,
+                        j.code AS lcode,
+                        p.name AS partner_name,
+                        m.name AS move_name,
+                        m.id AS move_id,
+                        l.name AS lname,
+                        l.debit AS debit,
+                        l.credit AS credit,
+                        (l.debit - l.credit) AS balance
+                        ''' + self.prepare_from() + where_current +
+                   ''' AND l.account_id = %s 
+                   GROUP BY
+                       l.date, l.id, m.id ,j.code, p.name, m.name, l.name, l.debit, l.credit
+                   ORDER BY l.date
+               ''' % account_id)
+            cr.execute(sql)
+            final_list += cr.dictfetchall()
 
         # Ending
         where_ending = self.prepare_where(mode='ending')
@@ -639,18 +641,19 @@ class InsTrialBalance(models.TransientModel):
         return final_list
 
     def prepare_values_for_component(self):
-        self.onchange_date_range()
-        self.onchange_comparison_date_range()
-        # Write computed dates back to the record (onchange only sets in-memory values)
         write_vals = {}
-        if self.date_from:
-            write_vals['date_from'] = self.date_from
-        if self.date_to:
-            write_vals['date_to'] = self.date_to
-        if self.comparison_date_from:
-            write_vals['comparison_date_from'] = self.comparison_date_from
-        if self.comparison_date_to:
-            write_vals['comparison_date_to'] = self.comparison_date_to
+        if self.date_range and (not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            if self.date_from:
+                write_vals['date_from'] = self.date_from
+            if self.date_to:
+                write_vals['date_to'] = self.date_to
+        if self.comparison_date_range and (not self.comparison_date_from or not self.comparison_date_to):
+            self.onchange_comparison_date_range()
+            if self.comparison_date_from:
+                write_vals['comparison_date_from'] = self.comparison_date_from
+            if self.comparison_date_to:
+                write_vals['comparison_date_to'] = self.comparison_date_to
         if write_vals:
             self.write(write_vals)
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.trial.balance')], limit=1)
@@ -731,6 +734,12 @@ class InsTrialBalance(models.TransientModel):
 
     def update_values_from_component(self, vals):
         update_dict = {}
+        old_date_range = self.date_range
+        old_date_from = self.date_from
+        old_date_to = self.date_to
+        old_comp_range = self.comparison_date_range
+        old_comp_from = self.comparison_date_from
+        old_comp_to = self.comparison_date_to
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.trial.balance')], limit=1)
         for field in model_id.field_id:
             if field.name in vals.keys():
@@ -740,12 +749,44 @@ class InsTrialBalance(models.TransientModel):
                     else:
                         update_dict.update({field.name: [(5,)]})
                 if field.ttype == 'selection':
-                    update_dict.update({field.name: vals[field.name]['selectedValue']['value']})
+                    sel_val = vals[field.name]['selectedValue'].get('value')
+                    update_dict.update({field.name: sel_val or False})
                 if field.ttype == 'date':
-                    update_dict.update({field.name: vals[field.name]})
+                    date_val = vals[field.name]
+                    if isinstance(date_val, str) and len(date_val) >= 10:
+                        date_val = date_val[:10]
+                    update_dict.update({field.name: date_val or False})
+
+        new_date_range = update_dict.get('date_range', old_date_range)
+        new_date_from = fields.Date.to_date(update_dict['date_from']) if 'date_from' in update_dict else old_date_from
+        new_date_to = fields.Date.to_date(update_dict['date_to']) if 'date_to' in update_dict else old_date_to
+        date_range_changed = new_date_range != old_date_range
+        if not date_range_changed and (new_date_from != old_date_from or new_date_to != old_date_to):
+            update_dict['date_range'] = False
+
+        new_comp_range = update_dict.get('comparison_date_range', old_comp_range)
+        new_comp_from = fields.Date.to_date(update_dict['comparison_date_from']) if 'comparison_date_from' in update_dict else old_comp_from
+        new_comp_to = fields.Date.to_date(update_dict['comparison_date_to']) if 'comparison_date_to' in update_dict else old_comp_to
+        comp_range_changed = new_comp_range != old_comp_range
+        if not comp_range_changed and (new_comp_from != old_comp_from or new_comp_to != old_comp_to):
+            update_dict['comparison_date_range'] = False
+
         self.write(update_dict)
-        self.onchange_date_range()
-        self.onchange_comparison_date_range()
+        write_dates = {}
+        if self.date_range and (date_range_changed or not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            if self.date_from:
+                write_dates['date_from'] = self.date_from
+            if self.date_to:
+                write_dates['date_to'] = self.date_to
+        if self.comparison_date_range and (comp_range_changed or not self.comparison_date_from or not self.comparison_date_to):
+            self.onchange_comparison_date_range()
+            if self.comparison_date_from:
+                write_dates['comparison_date_from'] = self.comparison_date_from
+            if self.comparison_date_to:
+                write_dates['comparison_date_to'] = self.comparison_date_to
+        if write_dates:
+            self.write(write_dates)
         return self.prepare_main_lines()
         # Query the account details and share here..
 

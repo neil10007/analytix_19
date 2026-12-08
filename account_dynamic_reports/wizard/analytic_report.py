@@ -270,7 +270,7 @@ class InsAnalyticReport(models.TransientModel):
             # Current
             sql = ('''
                 SELECT
-                    array_agg(anl_line.id) AS id_list,
+                    COALESCE(array_agg(anl_line.id), ARRAY[]::integer[]) AS id_list,
                     COUNT(anl_line.id) AS size,
                     COALESCE(SUM(anl_line.amount),0) AS amount,
                     EXTRACT(HOUR FROM CURRENT_TIME)::TEXT || ':' ||
@@ -283,6 +283,8 @@ class InsAnalyticReport(models.TransientModel):
             res = cr.dictfetchone() or {}
 
             result.update(res)
+            if not result.get('id_list'):
+                result['id_list'] = []
             # Extra args
             result.update(
                 {
@@ -299,9 +301,12 @@ class InsAnalyticReport(models.TransientModel):
     def prepare_detailed_lines(self, move_line_ids=[], analytic_account_id=False):
         cr = self.env.cr
         final_list = []
+        move_line_ids = move_line_ids or []
+        if not move_line_ids:
+            return final_list
 
         # Current
-        where_current = self.prepare_where() + ' AND anl_line.id in %s ' % str(tuple(move_line_ids) + tuple([0]))
+        where_current = self.prepare_where() + ' AND anl_line.id in %s ' % str(tuple(move_line_ids) + (0, 0))
         sql = ('''
                 SELECT
                     anl_line.id AS id,
@@ -325,15 +330,16 @@ class InsAnalyticReport(models.TransientModel):
         return final_list
 
     def prepare_values_for_component(self):
-        self.onchange_date_range()
-        # Write computed dates back to the record (onchange only sets in-memory values)
-        write_vals = {}
-        if self.date_from:
-            write_vals['date_from'] = self.date_from
-        if self.date_to:
-            write_vals['date_to'] = self.date_to
-        if write_vals:
-            self.write(write_vals)
+        if self.date_range and (not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            # Write computed dates back to the record (onchange only sets in-memory values)
+            write_vals = {}
+            if self.date_from:
+                write_vals['date_from'] = self.date_from
+            if self.date_to:
+                write_vals['date_to'] = self.date_to
+            if write_vals:
+                self.write(write_vals)
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.analytic.report')], limit=1)
 
         date_range = {'choices': [], 'selectedValue': {'value': self.date_range}}
@@ -359,6 +365,9 @@ class InsAnalyticReport(models.TransientModel):
 
     def update_values_from_component(self, vals):
         update_dict = {}
+        old_date_range = self.date_range
+        old_date_from = self.date_from
+        old_date_to = self.date_to
         model_id = self.env['ir.model'].sudo().search([('model', '=', 'ins.analytic.report')], limit=1)
         for field in model_id.field_id:
             if field.name in vals.keys():
@@ -368,11 +377,33 @@ class InsAnalyticReport(models.TransientModel):
                     else:
                         update_dict.update({field.name: [(5,)]})
                 if field.ttype == 'selection':
-                    update_dict.update({field.name: vals[field.name]['selectedValue']['value']})
+                    sel_val = vals[field.name]['selectedValue'].get('value')
+                    update_dict.update({field.name: sel_val or False})
                 if field.ttype == 'date':
-                    update_dict.update({field.name: vals[field.name]})
+                    date_val = vals[field.name]
+                    if isinstance(date_val, str) and len(date_val) >= 10:
+                        date_val = date_val[:10]
+                    update_dict.update({field.name: date_val or False})
+
+        new_date_range = update_dict.get('date_range', old_date_range)
+        new_date_from = fields.Date.to_date(update_dict['date_from']) if 'date_from' in update_dict else old_date_from
+        new_date_to = fields.Date.to_date(update_dict['date_to']) if 'date_to' in update_dict else old_date_to
+        date_range_changed = new_date_range != old_date_range
+        custom_dates_changed = (new_date_from != old_date_from or new_date_to != old_date_to)
+
+        if not date_range_changed and custom_dates_changed:
+            update_dict['date_range'] = False
+
         self.write(update_dict)
-        self.onchange_date_range()
+        if self.date_range and (date_range_changed or not self.date_from or not self.date_to):
+            self.onchange_date_range()
+            write_dates = {}
+            if self.date_from:
+                write_dates['date_from'] = self.date_from
+            if self.date_to:
+                write_dates['date_to'] = self.date_to
+            if write_dates:
+                self.write(write_dates)
         return self.prepare_main_lines()
     
     ##################################################################

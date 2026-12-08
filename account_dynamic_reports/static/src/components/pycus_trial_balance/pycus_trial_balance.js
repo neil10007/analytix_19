@@ -43,7 +43,7 @@ export class PycusTrialBalance extends Component {
                     glWizardId = await this.ormService.call('ins.trial.balance', 'create', [{}]);
                 }
                 this.state.activeId = glWizardId
-                this.readGlWizard(glWizardId);
+                await this.readGlWizard(glWizardId);
             } catch (error) {
                 console.log("Error on GL Creation", error)
             }
@@ -62,11 +62,16 @@ export class PycusTrialBalance extends Component {
             this.showSpinner()
             //update_values_from_component
             this.state.isFilterVisible = false;
-            const filter_values = this.state.filterValues
+            const filter_values = { ...this.state.filterValues };
+            for (const key of ['date_from', 'date_to', 'comparison_date_from', 'comparison_date_to']) {
+                if (filter_values[key] && typeof filter_values[key].toISODate === 'function') {
+                    filter_values[key] = serializeDate(filter_values[key]);
+                }
+            }
             try {
                 const gl_lines = await this.ormService.call('ins.trial.balance', 'update_values_from_component', [this.state.activeId, filter_values]); // Choose relevant fields
                 this.state.gl_lines = gl_lines
-                this.readGlWizard()
+                await this.readGlWizard()
               } catch (error) {
                 console.error("Error reading record:", error);
               }
