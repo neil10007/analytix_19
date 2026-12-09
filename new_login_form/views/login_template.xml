@@ -56,13 +56,24 @@ header,nav.navbar,.o_main_navbar,footer{display:none!important}
     radial-gradient(800px 600px at 20% 40%,rgba(56,189,148,.06),transparent),
     radial-gradient(600px 500px at 75% 20%,rgba(56,189,148,.03),transparent),
     radial-gradient(400px 400px at 85% 80%,rgba(56,120,189,.04),transparent);
+  animation:anlxAurora 12s ease-in-out infinite alternate;
+}
+@keyframes anlxAurora{
+  0%{opacity:.85;transform:scale(1) translate3d(0,0,0)}
+  50%{opacity:1;transform:scale(1.04) translate3d(12px,-10px,0)}
+  100%{opacity:.9;transform:scale(1.01) translate3d(-10px,8px,0)}
 }
 .anlx_stage::after{
   content:'';position:absolute;inset:0;pointer-events:none;
   background-image:
-    linear-gradient(rgba(56,189,148,.015) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(56,189,148,.015) 1px,transparent 1px);
+    linear-gradient(rgba(56,189,148,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(56,189,148,.018) 1px,transparent 1px);
   background-size:60px 60px;
+  animation:anlxGridDrift 24s linear infinite;
+}
+@keyframes anlxGridDrift{
+  from{background-position:0 0}
+  to{background-position:60px 60px}
 }
 
 /* ── Left ────────────────────────────────────────────────── */
@@ -72,21 +83,42 @@ header,nav.navbar,.o_main_navbar,footer{display:none!important}
   display:flex;flex-direction:column;
   align-items:flex-start;text-align:left;
 }
+@keyframes anlxRiseIn{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes anlxMarkFloat{
+  0%,100%{transform:translateY(0);filter:drop-shadow(0 0 12px rgba(56,189,148,.3))}
+  50%{transform:translateY(-4px);filter:drop-shadow(0 0 18px rgba(56,189,148,.48))}
+}
 .anlx_hmark{
   width:68px;height:auto;display:block;margin-bottom:24px;object-fit:contain;
   filter:drop-shadow(0 0 12px rgba(56,189,148,.3));
+  opacity:0;
+  animation:anlxRiseIn .6s cubic-bezier(.22,1,.36,1) forwards .05s,anlxMarkFloat 5s ease-in-out infinite .7s;
 }
 .anlx_eyebrow{
   display:inline-flex;align-items:center;gap:8px;
   font-family:'IBM Plex Mono',monospace;font-size:11.5px;
   letter-spacing:.14em;text-transform:uppercase;
   color:#7b8a9a;margin-bottom:22px;
+  opacity:0;
+  animation:anlxRiseIn .6s cubic-bezier(.22,1,.36,1) forwards .14s;
 }
 .anlx_dot{
   width:6px;height:6px;border-radius:50%;
-  background:#38bd94;display:inline-block;
+  background:#38bd94;display:inline-block;position:relative;
   box-shadow:0 0 0 3px rgba(56,189,148,.2),0 0 8px rgba(56,189,148,.4);
   animation:anlxPulse 2s ease-in-out infinite;
+}
+.anlx_dot::after{
+  content:'';position:absolute;inset:-2px;border-radius:50%;
+  border:1px solid rgba(94,232,186,.65);
+  animation:anlxDotPing 2.2s cubic-bezier(.2,.7,.3,1) infinite;
+}
+@keyframes anlxDotPing{
+  0%{transform:scale(1);opacity:.8}
+  100%{transform:scale(3);opacity:0}
 }
 @keyframes anlxPulse{0%,100%{opacity:1}50%{opacity:.4}}
 
@@ -95,40 +127,240 @@ header,nav.navbar,.o_main_navbar,footer{display:none!important}
   font-weight:700;font-size:clamp(34px,3.6vw,48px);
   line-height:1.08;letter-spacing:-.02em;
   margin:0 0 18px;color:#ffffff;
+  opacity:0;
+  animation:anlxRiseIn .65s cubic-bezier(.22,1,.36,1) forwards .22s;
 }
-.anlx_accent{color:#5ee8ba}
+.anlx_accent{
+  color:#5ee8ba;
+  display:inline-block;
+  animation:anlxAccentGlow 3.6s ease-in-out infinite 1.2s;
+}
+@keyframes anlxAccentGlow{
+  0%,100%{text-shadow:0 0 0 rgba(94,232,186,0)}
+  50%{text-shadow:0 0 18px rgba(94,232,186,.32)}
+}
 
 .anlx_lead{
   color:#7b8a9a;font-size:14.5px;line-height:1.65;
   max-width:420px;margin:0 0 32px;
+  opacity:0;
+  animation:anlxRiseIn .65s cubic-bezier(.22,1,.36,1) forwards .32s;
 }
 
 /* Chart */
 .anlx_cc{display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:100%;max-width:420px}
 .anlx_clr{display:flex;align-items:baseline;justify-content:space-between;width:100%}
 .anlx_cl{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7b8a9a}
-.anlx_cv{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;color:#5ee8ba}
-.anlx_cpath{fill:none;stroke:#38bd94;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;animation:anlxDraw 2.1s cubic-bezier(.4,0,.2,1) forwards .3s;filter:drop-shadow(0 0 4px rgba(56,189,148,.3))}
+.anlx_cv{
+  font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;color:#5ee8ba;
+  display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;
+}
+.anlx_carrow{
+  display:inline-block;
+  animation:anlxArrowFloat 2.4s ease-in-out infinite 2.0s;
+}
+@keyframes anlxArrowFloat{
+  0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(94,232,186,0))}
+  50%{transform:translateY(-2px);filter:drop-shadow(0 0 6px rgba(94,232,186,.75))}
+}
+
+/* Chart SVG layers */
+.anlx_cgrid{
+  stroke:rgba(56,189,148,.07);stroke-width:1;stroke-dasharray:3 5;
+  opacity:0;animation:anlxGridIn .7s ease forwards .1s;
+}
+@keyframes anlxGridIn{to{opacity:1}}
+
+.anlx_cdrop{
+  stroke:rgba(56,189,148,.16);stroke-width:1;stroke-dasharray:2 4;
+  transform-box:fill-box;transform-origin:center bottom;
+  opacity:0;transform:scaleY(0);
+}
+.anlx_cd1{animation:anlxDropRise .55s cubic-bezier(.22,1,.36,1) forwards .55s}
+.anlx_cd2{animation:anlxDropRise .55s cubic-bezier(.22,1,.36,1) forwards .95s}
+.anlx_cd3{animation:anlxDropRise .55s cubic-bezier(.22,1,.36,1) forwards 1.35s}
+.anlx_cd4{stroke:rgba(94,232,186,.26);animation:anlxDropRise .6s cubic-bezier(.22,1,.36,1) forwards 1.9s}
+@keyframes anlxDropRise{
+  from{opacity:0;transform:scaleY(0)}
+  to{opacity:1;transform:scaleY(1)}
+}
+
+.anlx_cfill{
+  opacity:0;
+  clip-path:inset(0 100% 0 0);
+  animation:anlxAreaReveal 1.8s cubic-bezier(.37,0,.2,1) forwards .2s,anlxAreaBreath 4.2s ease-in-out infinite 2.2s;
+}
+@keyframes anlxAreaReveal{
+  0%{opacity:0;clip-path:inset(0 100% 0 0)}
+  15%{opacity:1}
+  100%{opacity:1;clip-path:inset(0 0% 0 0)}
+}
+@keyframes anlxAreaBreath{
+  0%,100%{opacity:1}
+  50%{opacity:.72}
+}
+
+.anlx_cglow{
+  fill:none;stroke:#38bd94;stroke-width:6;stroke-linecap:round;
+  opacity:.24;filter:blur(4px);
+  stroke-dasharray:465;stroke-dashoffset:465;
+  animation:anlxDraw 1.8s cubic-bezier(.37,0,.2,1) forwards .2s;
+}
+.anlx_cpath{
+  fill:none;stroke:url(#anlxSG);stroke-width:2.3;stroke-linecap:round;
+  stroke-dasharray:465;stroke-dashoffset:465;
+  animation:anlxDraw 1.8s cubic-bezier(.37,0,.2,1) forwards .2s;
+  filter:drop-shadow(0 0 5px rgba(56,189,148,.45));
+}
 @keyframes anlxDraw{to{stroke-dashoffset:0}}
-.anlx_cfill{opacity:0;animation:anlxFF 1.2s ease forwards 1.7s}
-@keyframes anlxFF{to{opacity:1}}
-.anlx_cn{opacity:0;animation:anlxPN .4s ease forwards}
-@keyframes anlxPN{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-.anlx_cne{opacity:0;animation:anlxPN .4s ease forwards,anlxGlow 1.8s ease-in-out infinite 2.4s}
-@keyframes anlxGlow{0%,100%{filter:drop-shadow(0 0 0px rgba(56,189,148,0))}50%{filter:drop-shadow(0 0 8px rgba(56,189,148,1))}}
+
+.anlx_cbeam{
+  fill:none;stroke:#5ee8ba;stroke-width:2.8;stroke-linecap:round;
+  stroke-dasharray:68 520;stroke-dashoffset:68;opacity:0;
+  filter:drop-shadow(0 0 6px rgba(94,232,186,.9));
+  animation:anlxBeam 3.6s linear infinite 2.3s;
+}
+@keyframes anlxBeam{
+  0%{stroke-dashoffset:68;opacity:0}
+  7%{opacity:1}
+  62%{stroke-dashoffset:-462;opacity:1}
+  68%{stroke-dashoffset:-462;opacity:0}
+  100%{stroke-dashoffset:-462;opacity:0}
+}
+
+.anlx_cn{
+  opacity:0;transform:scale(0);
+  transform-box:fill-box;transform-origin:center;
+}
+.anlx_cn1{animation:anlxPN .55s cubic-bezier(.34,1.56,.64,1) forwards .55s,anlxNodeFlare 3.6s ease-in-out infinite 2.88s}
+.anlx_cn2{animation:anlxPN .55s cubic-bezier(.34,1.56,.64,1) forwards .95s,anlxNodeFlare 3.6s ease-in-out infinite 3.35s}
+.anlx_cn3{animation:anlxPN .55s cubic-bezier(.34,1.56,.64,1) forwards 1.35s,anlxNodeFlare 3.6s ease-in-out infinite 3.78s}
+@keyframes anlxPN{
+  0%{opacity:0;transform:scale(0)}
+  70%{opacity:1;transform:scale(1.26)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes anlxNodeFlare{
+  0%,22%,100%{transform:scale(1);stroke:#38bd94;filter:drop-shadow(0 0 0 rgba(94,232,186,0))}
+  8%{transform:scale(1.36);stroke:#5ee8ba;filter:drop-shadow(0 0 8px rgba(94,232,186,.95))}
+}
+
+.anlx_ring{
+  fill:none;stroke:#5ee8ba;stroke-width:1.5;opacity:0;
+  transform-box:fill-box;transform-origin:center;
+}
+.anlx_ring1{animation:anlxRadar 2.4s cubic-bezier(.2,.7,.3,1) infinite 2.0s}
+.anlx_ring2{animation:anlxRadar 2.4s cubic-bezier(.2,.7,.3,1) infinite 3.2s}
+@keyframes anlxRadar{
+  0%{opacity:.78;transform:scale(1);stroke-width:1.6}
+  100%{opacity:0;transform:scale(3.4);stroke-width:.4}
+}
+
+.anlx_cne{
+  opacity:0;transform:scale(0);
+  transform-box:fill-box;transform-origin:center;
+  animation:anlxPN .55s cubic-bezier(.34,1.56,.64,1) forwards 1.92s,anlxGlow 2.2s ease-in-out infinite 2.4s;
+}
+@keyframes anlxGlow{
+  0%,100%{transform:scale(1);filter:drop-shadow(0 0 4px rgba(56,189,148,.55))}
+  50%{transform:scale(1.16);filter:drop-shadow(0 0 11px rgba(94,232,186,1))}
+}
+
+.anlx_scan{
+  opacity:0;
+  animation:anlxScanSweep 4.2s cubic-bezier(.4,0,.2,1) infinite 2.4s;
+}
+@keyframes anlxScanSweep{
+  0%{transform:translateX(-60px);opacity:0}
+  12%{opacity:.7}
+  65%{transform:translateX(450px);opacity:.7}
+  78%{transform:translateX(460px);opacity:0}
+  100%{transform:translateX(460px);opacity:0}
+}
+
+.anlx_mring{
+  fill:none;stroke:#5ee8ba;stroke-width:1.2;opacity:0;
+  transform-box:fill-box;transform-origin:center;
+}
+.anlx_mr1{animation:anlxMilestonePulse 3.6s ease-out infinite 2.88s}
+.anlx_mr2{animation:anlxMilestonePulse 3.6s ease-out infinite 3.35s}
+.anlx_mr3{animation:anlxMilestonePulse 3.6s ease-out infinite 3.78s}
+@keyframes anlxMilestonePulse{
+  0%{opacity:.75;transform:scale(1)}
+  24%{opacity:0;transform:scale(2.8)}
+  100%{opacity:0;transform:scale(2.8)}
+}
+
+.anlx_spark_wrap{
+  opacity:0;
+  animation:anlxSparkVis 3.6s linear infinite 2.3s;
+}
+@keyframes anlxSparkVis{
+  0%{opacity:0}
+  7%{opacity:1}
+  60%{opacity:1}
+  66%{opacity:0}
+  100%{opacity:0}
+}
+.anlx_spark_halo{
+  fill:rgba(94,232,186,.28);
+  filter:blur(2px);
+}
+.anlx_spark{
+  fill:#5ee8ba;
+  filter:drop-shadow(0 0 6px rgba(94,232,186,1));
+}
+
+.anlx_pt{
+  fill:#5ee8ba;opacity:0;
+  transform-box:fill-box;transform-origin:center;
+}
+.anlx_pt1{animation:anlxFloatPt 3.8s ease-out infinite 2.2s}
+.anlx_pt2{animation:anlxFloatPt 4.4s ease-out infinite 2.9s}
+.anlx_pt3{animation:anlxFloatPt 3.5s ease-out infinite 3.4s}
+.anlx_pt4{animation:anlxFloatPt 4.1s ease-out infinite 2.6s}
+.anlx_pt5{animation:anlxFloatPt 3.9s ease-out infinite 3.8s}
+@keyframes anlxFloatPt{
+  0%{opacity:0;transform:translateY(0) scale(.6)}
+  20%{opacity:.65;transform:translateY(-6px) scale(1)}
+  100%{opacity:0;transform:translateY(-28px) scale(.3)}
+}
 
 /* ── Right card ──────────────────────────────────────────── */
+@keyframes anlxCardIn{
+  from{opacity:0;transform:translateY(18px) scale(.975)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes anlxCardSheen{
+  0%,100%{opacity:.35;transform:translateX(-120%)}
+  45%,55%{opacity:.85;transform:translateX(120%)}
+}
 .anlx_card{
   width:420px;flex-shrink:0;
   background:rgba(16,32,50,.85);
   border:1px solid rgba(56,189,148,.12);
   border-radius:16px;padding:38px 36px 30px;
-  position:relative;z-index:1;
+  position:relative;z-index:1;overflow:hidden;
   box-shadow:0 25px 60px -20px rgba(0,0,0,.5),0 0 40px -10px rgba(56,189,148,.06),inset 0 1px 0 rgba(255,255,255,.04);
   backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  opacity:0;
+  animation:anlxCardIn .7s cubic-bezier(.22,1,.36,1) forwards .18s;
+}
+.anlx_card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(94,232,186,.55),transparent);
+  animation:anlxCardSheen 6s ease-in-out infinite 1.2s;
 }
 .anlx_brow{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.anlx_bmark{width:34px;height:auto;flex-shrink:0;filter:drop-shadow(0 0 6px rgba(56,189,148,.2))}
+.anlx_bmark{
+  width:34px;height:auto;flex-shrink:0;
+  filter:drop-shadow(0 0 6px rgba(56,189,148,.2));
+  transition:transform .25s ease,filter .25s ease;
+}
+.anlx_card:hover .anlx_bmark{
+  transform:scale(1.06);
+  filter:drop-shadow(0 0 10px rgba(56,189,148,.42));
+}
 .anlx_bname{
   font-family:'Space Grotesk',sans-serif;
   font-size:22px;font-weight:700;
@@ -148,23 +380,32 @@ header,nav.navbar,.o_main_navbar,footer{display:none!important}
 }
 
 /* Labels */
+.anlx_fw .field-login{margin-bottom:20px!important}
 .anlx_fw label.form-label,.anlx_fw label.col-form-label{
   font-family:'IBM Plex Mono',monospace!important;
   font-size:10.5px!important;letter-spacing:.1em!important;
   text-transform:uppercase!important;color:#7b8a9a!important;
-  margin-bottom:8px!important;display:block!important;
+  margin:0 0 8px 0!important;line-height:1.2!important;display:block!important;
+}
+.anlx_fw .o_caps_lock_warning > .d-flex.justify-content-between{
+  display:flex!important;align-items:center!important;
+  justify-content:space-between!important;margin:0 0 8px 0!important;
+}
+.anlx_fw .o_caps_lock_warning > .d-flex.justify-content-between label.form-label{
+  margin:0!important;
+}
+.anlx_fw .o_caps_lock_warning > .d-flex.justify-content-between a,
+.anlx_fw .o_caps_lock_warning > .d-flex.justify-content-between a.btn-link{
+  padding:0!important;margin:0!important;border:none!important;line-height:1.2!important;
 }
 
-/* Inputs - ultra-high specificity for dark theme */
+/* Inputs - dark theme */
 .anlx_fw .form-control,
 .anlx_fw input.form-control,
-.anlx_fw input[type="text"].form-control,
-.anlx_fw input[type="email"].form-control,
-.anlx_fw input[type="password"].form-control,
-body .anlx_fw .form-control,
-body .anlx_fw input,
 .anlx_card .anlx_fw .form-control,
-.anlx_card .anlx_fw input{
+.anlx_card .anlx_fw input[type="text"],
+.anlx_card .anlx_fw input[type="email"],
+.anlx_card .anlx_fw input[type="password"]{
   width:100%!important;
   background:rgba(11,26,43,.6)!important;
   background-color:rgba(11,26,43,.6)!important;
@@ -201,19 +442,62 @@ body .anlx_fw input:-webkit-autofill,
 }
 
 /* Password group */
-.anlx_fw .input-group{border-radius:10px!important;overflow:hidden!important}
-.anlx_fw .input-group .form-control{border-right:none!important;border-radius:10px 0 0 10px!important}
-.anlx_fw .input-group .o_show_password,.anlx_fw .input-group .btn{
-  border:1px solid rgba(255,255,255,.12)!important;border-left:none!important;
-  border-radius:0 10px 10px 0!important;background:rgba(11,26,43,.6)!important;
-  color:#7b8a9a!important;padding:0 14px!important;
+.anlx_card .anlx_fw .input-group{
+  display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;
+  width:100%!important;border-radius:10px!important;overflow:visible!important;
+  transition:box-shadow .2s ease!important;
 }
-.anlx_fw .input-group:focus-within .form-control,
-.anlx_fw .input-group:focus-within .o_show_password,
-.anlx_fw .input-group:focus-within .btn{border-color:#38bd94!important}
+.anlx_card .anlx_fw .input-group .form-control,
+.anlx_card .anlx_fw .input-group input.form-control,
+.anlx_card .anlx_fw .input-group input[type="password"].form-control,
+.anlx_card .anlx_fw .input-group input[type="text"].form-control{
+  width:1%!important;flex:1 1 auto!important;min-width:0!important;
+  border-right:none!important;border-radius:10px 0 0 10px!important;
+}
+.anlx_card .anlx_fw .input-group input:-webkit-autofill,
+.anlx_card .anlx_fw .input-group input:-webkit-autofill:hover,
+.anlx_card .anlx_fw .input-group input:-webkit-autofill:focus,
+.anlx_card .anlx_fw .input-group input:-webkit-autofill:active{
+  border-right:none!important;border-radius:10px 0 0 10px!important;
+}
+.anlx_card .anlx_fw .input-group .o_show_password,
+.anlx_card .anlx_fw .input-group .btn{
+  flex:0 0 auto!important;width:auto!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(255,255,255,.12)!important;border-left:none!important;
+  border-radius:0 10px 10px 0!important;
+  background:rgba(11,26,43,.6)!important;background-color:rgba(11,26,43,.6)!important;
+  color:#7b8a9a!important;padding:0 16px!important;margin:0!important;
+  box-shadow:none!important;cursor:pointer!important;
+  transition:border-color .2s ease,background .2s ease,color .2s ease!important;
+}
+.anlx_card .anlx_fw .input-group .o_show_password:hover,
+.anlx_card .anlx_fw .input-group .btn:hover{
+  color:#e8ecf1!important;
+}
+.anlx_card .anlx_fw .input-group .form-control:focus,
+.anlx_card .anlx_fw .input-group input:focus,
+.anlx_card .anlx_fw .input-group .o_show_password:focus,
+.anlx_card .anlx_fw .input-group .btn:focus{
+  box-shadow:none!important;outline:none!important;
+}
+.anlx_card .anlx_fw .input-group:focus-within{
+  box-shadow:0 0 0 3px rgba(56,189,148,.12),0 0 12px rgba(56,189,148,.08)!important;
+}
+.anlx_card .anlx_fw .input-group:focus-within .form-control,
+.anlx_card .anlx_fw .input-group:focus-within input.form-control{
+  border-color:#38bd94!important;border-right:none!important;
+  background:rgba(11,26,43,.8)!important;background-color:rgba(11,26,43,.8)!important;
+}
+.anlx_card .anlx_fw .input-group:focus-within .o_show_password,
+.anlx_card .anlx_fw .input-group:focus-within .btn{
+  border-color:#38bd94!important;border-left:none!important;
+  background:rgba(11,26,43,.8)!important;background-color:rgba(11,26,43,.8)!important;
+  color:#38bd94!important;
+}
 
 /* Remember/Forgot */
-.anlx_fw .d-flex.justify-content-between{
+.anlx_fw div.d-flex.justify-content-between{
   display:flex!important;align-items:center!important;
   justify-content:space-between!important;margin:12px 0!important;
 }
@@ -230,6 +514,7 @@ body .anlx_fw input:-webkit-autofill,
 .anlx_fw button[type="submit"],.anlx_fw button.btn-primary,
 .anlx_fw .oe_login_buttons button.btn-primary{
   width:100%!important;margin-top:12px!important;
+  position:relative!important;overflow:hidden!important;
   background:linear-gradient(135deg,#38bd94,#5ee8ba)!important;
   color:#06140f!important;
   border:none!important;border-radius:10px!important;
@@ -237,12 +522,27 @@ body .anlx_fw input:-webkit-autofill,
   font-weight:600!important;font-family:'Inter',sans-serif!important;
   cursor:pointer!important;letter-spacing:.3px!important;
   box-shadow:0 4px 16px -4px rgba(56,189,148,.35)!important;
-  transition:transform .12s ease,box-shadow .2s ease,background .2s ease!important;
+  transition:transform .16s ease,box-shadow .22s ease,background .22s ease!important;
+}
+.anlx_fw button[type="submit"]::after,.anlx_fw button.btn-primary::after,
+.anlx_fw .oe_login_buttons button.btn-primary::after{
+  content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;pointer-events:none;
+  background:linear-gradient(110deg,transparent,rgba(255,255,255,.32),transparent);
+  transform:skewX(-20deg);
+  animation:anlxBtnGlint 5.5s ease-in-out infinite 2.2s;
+}
+@keyframes anlxBtnGlint{
+  0%,72%{left:-100%;opacity:0}
+  78%{opacity:1}
+  100%{left:150%;opacity:0}
 }
 .anlx_fw button[type="submit"]:hover,.anlx_fw button.btn-primary:hover{
   background:linear-gradient(135deg,#45c99e,#6bf0c8)!important;
   box-shadow:0 8px 24px -6px rgba(56,189,148,.5)!important;
   transform:translateY(-1px)!important;
+}
+.anlx_fw button[type="submit"]:hover::after,.anlx_fw button.btn-primary:hover::after{
+  left:150%;transition:left .55s ease;
 }
 .anlx_fw button[type="submit"]:active{transform:scale(.98)!important}
 
@@ -342,8 +642,29 @@ input#login,input[name="login"]{border-radius:10px!important;width:100%!importan
     });
   }
 
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){clean();removeSkip();});
-  else{clean();removeSkip();}
+  /* Smooth count-up for chart metric synced with curve draw */
+  function animateMetric(){
+    var el=document.querySelector('.anlx_cvn');
+    if(!el||el.dataset.animated)return;
+    el.dataset.animated='1';
+    var target=parseInt(el.getAttribute('data-target')||'214',10);
+    var duration=1800;
+    el.textContent='0';
+    setTimeout(function(){
+      var start=null;
+      function step(ts){
+        if(!start)start=ts;
+        var p=Math.min((ts-start)/duration,1);
+        var eased=1-Math.pow(1-p,3);
+        el.textContent=Math.round(eased*target);
+        if(p&lt;1)requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    },200);
+  }
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){clean();removeSkip();animateMetric();});
+  else{clean();removeSkip();animateMetric();}
   setTimeout(function(){clean();removeSkip();},100);
   setTimeout(function(){clean();removeSkip();},300);
   setTimeout(function(){clean();removeSkip();},600);
@@ -376,24 +697,71 @@ input#login,input[name="login"]{border-radius:10px!important;width:100%!importan
                         <div class="anlx_cc">
                             <div class="anlx_clr">
                                 <span class="anlx_cl">Revenue · trailing 6mo</span>
-                                <span class="anlx_cv">▲ 214%</span>
+                                <span class="anlx_cv"><span class="anlx_carrow">▲</span><span><span class="anlx_cvn" data-target="214">214</span>%</span></span>
                             </div>
                             <svg viewBox="0 0 440 150" style="display:block;overflow:visible;width:100%;height:auto;max-width:420px;">
                                 <defs>
                                     <linearGradient id="anlxFG" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%"   stop-color="#38bd94" stop-opacity="0.2"/>
+                                        <stop offset="0%"   stop-color="#38bd94" stop-opacity="0.24"/>
+                                        <stop offset="70%"  stop-color="#38bd94" stop-opacity="0.06"/>
                                         <stop offset="100%" stop-color="#38bd94" stop-opacity="0"/>
                                     </linearGradient>
+                                    <linearGradient id="anlxSG" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%"   stop-color="#38bd94"/>
+                                        <stop offset="100%" stop-color="#5ee8ba"/>
+                                    </linearGradient>
+                                    <linearGradient id="anlxScanG" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%"   stop-color="#5ee8ba" stop-opacity="0"/>
+                                        <stop offset="50%"  stop-color="#5ee8ba" stop-opacity="0.14"/>
+                                        <stop offset="100%" stop-color="#5ee8ba" stop-opacity="0"/>
+                                    </linearGradient>
+                                    <clipPath id="anlxAreaClip">
+                                        <path d="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10 L440,150 L0,150 Z"/>
+                                    </clipPath>
                                 </defs>
+                                <line class="anlx_cgrid" x1="0" y1="45"  x2="440" y2="45"/>
+                                <line class="anlx_cgrid" x1="0" y1="95"  x2="440" y2="95"/>
+                                <line class="anlx_cgrid" x1="0" y1="145" x2="440" y2="145"/>
+                                <line class="anlx_cdrop anlx_cd1" x1="100" y1="104" x2="100" y2="145"/>
+                                <line class="anlx_cdrop anlx_cd2" x1="200" y1="54"  x2="200" y2="145"/>
+                                <line class="anlx_cdrop anlx_cd3" x1="300" y1="48"  x2="300" y2="145"/>
+                                <line class="anlx_cdrop anlx_cd4" x1="440" y1="16"  x2="440" y2="145"/>
                                 <path class="anlx_cfill"
                                     d="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10 L440,150 L0,150 Z"
                                     fill="url(#anlxFG)"/>
+                                <g clip-path="url(#anlxAreaClip)">
+                                    <rect class="anlx_scan" x="0" y="0" width="56" height="150" fill="url(#anlxScanG)"/>
+                                </g>
+                                <path class="anlx_cglow"
+                                    d="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10"/>
                                 <path class="anlx_cpath"
                                     d="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10"/>
-                                <circle class="anlx_cn" style="animation-delay:.5s"  cx="100" cy="100" r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
-                                <circle class="anlx_cn" style="animation-delay:1.1s" cx="200" cy="50"  r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
-                                <circle class="anlx_cn" style="animation-delay:1.6s" cx="300" cy="44"  r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
-                                <circle class="anlx_cne" style="animation-delay:2.1s" cx="440" cy="10" r="5.5" fill="#38bd94"/>
+                                <path class="anlx_cbeam"
+                                    d="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10"/>
+                                <circle class="anlx_pt anlx_pt1" cx="72"  cy="110" r="1.4"/>
+                                <circle class="anlx_pt anlx_pt2" cx="152" cy="70"  r="1.6"/>
+                                <circle class="anlx_pt anlx_pt3" cx="248" cy="48"  r="1.3"/>
+                                <circle class="anlx_pt anlx_pt4" cx="352" cy="26"  r="1.5"/>
+                                <circle class="anlx_pt anlx_pt5" cx="408" cy="15"  r="1.4"/>
+                                <circle class="anlx_mring anlx_mr1" cx="100" cy="100" r="4"/>
+                                <circle class="anlx_mring anlx_mr2" cx="200" cy="50"  r="4"/>
+                                <circle class="anlx_mring anlx_mr3" cx="300" cy="44"  r="4"/>
+                                <circle class="anlx_cn anlx_cn1" cx="100" cy="100" r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
+                                <circle class="anlx_cn anlx_cn2" cx="200" cy="50"  r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
+                                <circle class="anlx_cn anlx_cn3" cx="300" cy="44"  r="4" fill="#0b1a2b" stroke="#38bd94" stroke-width="2"/>
+                                <g class="anlx_spark_wrap">
+                                    <circle class="anlx_spark_halo" cx="0" cy="0" r="6">
+                                        <animateMotion dur="3.6s" begin="2.3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.62;1" calcMode="linear"
+                                            path="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10"/>
+                                    </circle>
+                                    <circle class="anlx_spark" cx="0" cy="0" r="2.6">
+                                        <animateMotion dur="3.6s" begin="2.3s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.62;1" calcMode="linear"
+                                            path="M0,120 C40,124 70,110 100,100 C140,88 160,60 200,50 C240,40 260,60 300,44 C340,28 370,18 440,10"/>
+                                    </circle>
+                                </g>
+                                <circle class="anlx_ring anlx_ring1" cx="440" cy="10" r="5.5"/>
+                                <circle class="anlx_ring anlx_ring2" cx="440" cy="10" r="5.5"/>
+                                <circle class="anlx_cne" cx="440" cy="10" r="5.5" fill="#5ee8ba"/>
                             </svg>
                         </div>
                     </div>

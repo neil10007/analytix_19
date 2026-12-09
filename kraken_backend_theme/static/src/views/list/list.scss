@@ -32,14 +32,60 @@ body:not(.kr_sp_theme_dark) {
 }
 
 .o_list_view .o_list_renderer .o_list_table thead,
-.o_list_view .o_list_renderer .o_list_table thead tr,
-.o_list_view .o_list_renderer .o_list_table thead th,
-.o_list_view .o_list_renderer .o_list_table thead .position-sticky {
+.o_list_view .o_list_renderer .o_list_table thead tr {
     position: static !important;
     top: auto !important;
     right: auto !important;
     left: auto !important;
     z-index: auto !important;
+}
+
+.o_list_view .o_list_renderer .o_list_table thead th,
+.o_list_renderer .o_list_table thead th {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    left: auto !important;
+    z-index: auto !important;
+}
+
+.o_list_view .o_list_renderer .o_list_table thead th > span.o_resize,
+.o_list_renderer .o_list_table thead th > span.o_resize {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 6px !important;
+    padding: 0 !important;
+    cursor: col-resize !important;
+    z-index: 2 !important;
+    background-color: transparent !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.o_list_view .o_list_renderer .o_list_table thead th:hover > span.o_resize,
+.o_list_renderer .o_list_table thead th:hover > span.o_resize {
+    background-color: rgba(100, 116, 139, 0.35) !important;
+    opacity: 1 !important;
+}
+
+.o_list_view .o_list_renderer .o_list_table thead th > span.o_resize:hover,
+.o_list_renderer .o_list_table thead th > span.o_resize:hover,
+.o_list_view .o_list_renderer .o_list_table thead th.o_column_resizing > span.o_resize,
+.o_list_renderer .o_list_table thead th.o_column_resizing > span.o_resize {
+    background-color: var(--kr-color-accent, #00d4c8) !important;
+    opacity: 1 !important;
+}
+
+.o_list_view .o_list_renderer .o_list_table tbody .o_column_resizing,
+.o_list_renderer .o_list_table tbody .o_column_resizing {
+    position: relative !important;
+
+    &::after {
+        background-color: rgba(0, 212, 200, 0.55) !important;
+        width: 3px !important;
+    }
 }
 
 .o_list_view .o_list_renderer .o_list_table thead tr,

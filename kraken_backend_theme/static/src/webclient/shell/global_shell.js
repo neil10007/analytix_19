@@ -3,6 +3,7 @@
 import { browser } from "@web/core/browser/browser";
 import { cookie } from "@web/core/browser/cookie";
 import { router, routerBus } from "@web/core/browser/router";
+import { registry } from "@web/core/registry";
 import { user, userBus } from "@web/core/user";
 import { imageUrl } from "@web/core/utils/urls";
 import { mountComponent } from "@web/env";
@@ -13,13 +14,21 @@ const THEME_KEY = "kr_sp_theme_mode";
 const COLOR_KEY = "kr_sp_color_theme";
 const SIDEBAR_APP_LIMIT = 11;
 const KRAKEN_THEME_VERSION = "19.0.1.0.0";
+let krakenEnv = null;
+let krakenMenuService = null;
+let krakenActionService = null;
 let cachedRootMenus = null;
 let renderScheduled = false;
 let currentTopSections = new Map();
 let activeSubmenuState = null;
 let boundEnvBus = null;
+let boundEnvBusHandlers = null;
 let boundRouteEvents = false;
 let lastKnownAppId = null;
+let lastSelectedMenuId = null;
+let rootObserver = null;
+let observedRootNode = null;
+let globalScheduleRunFeatures = null;
 let tabsRenderScheduledAt = 0;
 let footerLastLoadedAt = 0;
 let footerRefreshPromise = null;
@@ -581,26 +590,25 @@ function getMenuChildren(menuService, menu) {
     if (!menu?.id) {
         return [];
     }
-    const tree = menuService?.getMenuAsTree?.(menu.id);
-    if (tree?.childrenTree && tree.childrenTree.length > 0) {
-        return tree.childrenTree;
+    if (menuService?.getMenu?.(menu.id) && typeof menuService.getMenuAsTree === "function") {
+        const tree = menuService.getMenuAsTree(menu.id);
+        if (Array.isArray(tree?.childrenTree)) {
+            return tree.childrenTree;
+        }
     }
-    if (menu.childrenTree && menu.childrenTree.length > 0) {
+    if (Array.isArray(menu.childrenTree)) {
         return menu.childrenTree;
     }
-    // Fallback: search all menus in menuService for direct children of this app/menu
-    const allMenus = menuService?.getAll?.() || [];
-    const directChildren = allMenus.filter(
-        (m) => m && m.id !== menu.id && (m.parentID === menu.id || m.parentId === menu.id)
-    );
-    if (directChildren.length > 0) {
-        return directChildren;
+    if (Array.isArray(menu.children) && menuService?.getMenu) {
+        return menu.children
+            .map((childId) =>
+                typeof menuService.getMenuAsTree === "function" && menuService.getMenu(childId)
+                    ? menuService.getMenuAsTree(childId)
+                    : menuService.getMenu(childId)
+            )
+            .filter(Boolean);
     }
-    // Secondary fallback: search for top sections belonging to this app
-    const appChildren = allMenus.filter(
-        (m) => m && m.id !== menu.id && (m.appID === menu.id || m.appId === menu.id) && (!m.parentID || m.parentID === menu.id)
-    );
-    return appChildren;
+    return [];
 }
 
 function findDashboardApp(menuService) {
@@ -639,23 +647,64 @@ function resolveCurrentAppForTabs(menuService) {
     if (!menuService) {
         return null;
     }
+
+    // 1. Odoo's menuService.getCurrentApp() is the authoritative source of truth.
+    //    It is updated synchronously in onActionReady (via menuService.selectMenu)
+    //    and in WebClient.loadRouterState (on URL load, link click, or popstate).
+    //    Never let a stale debounced router.current or shared actionID override it.
     const currentApp = menuService.getCurrentApp?.();
-    const { actionId, actionToken } = getCurrentActionContext();
+    if (currentApp?.id) {
+        return currentApp;
+    }
+
+    // 2. Fallback only during early boot before WebClient.loadRouterState()
+    //    has initialized menuService.setCurrentMenu().
     const routeMenuId = Number.parseInt(router?.current?.menu_id, 10);
-    const routeMenu =
-        Number.isFinite(routeMenuId) && routeMenuId > 0 ? menuService.getMenu?.(routeMenuId) || null : null;
+    if (Number.isFinite(routeMenuId) && routeMenuId > 0) {
+        const routeMenu = menuService.getMenu?.(routeMenuId) || null;
+        if (routeMenu?.id) {
+            const routeAppId = routeMenu.appID || routeMenu.id;
+            return menuService.getMenu?.(routeAppId) || routeMenu;
+        }
+    }
 
-    // Explicit Settings Context Detection
+    const { actionId, actionToken, actionPath } = getCurrentActionContext();
+    const actionStack = Array.isArray(router?.current?.actionStack) ? router.current.actionStack : [];
+    const rootStackAction = actionStack[0]?.action ?? null;
+    const rootStackActionId = Number.parseInt(rootStackAction, 10);
+    const effectiveActionId = actionId || (Number.isFinite(rootStackActionId) ? rootStackActionId : null);
+    const effectiveActionPath =
+        actionPath || (typeof rootStackAction === "string" ? rootStackAction : null);
+    const storedAppId = Number.parseInt(window.sessionStorage.getItem("menu_id"), 10);
+
+    if (effectiveActionId || actionToken || effectiveActionPath) {
+        const matches = (menuService.getAll?.() || []).filter((menu) => {
+            if (!menu) {
+                return false;
+            }
+            return (
+                (effectiveActionId && isActionMatch(menu.actionID, effectiveActionId)) ||
+                (effectiveActionPath && menu.actionPath === effectiveActionPath) ||
+                (actionToken && typeof actionToken === "string" && menu.actionPath === actionToken)
+            );
+        });
+        if (matches.length) {
+            const preferred =
+                (Number.isFinite(storedAppId) &&
+                    matches.find((menu) => (menu.appID || menu.id) === storedAppId)) ||
+                matches[0];
+            const matchAppId = preferred.appID || preferred.id;
+            return menuService.getMenu?.(matchAppId) || preferred;
+        }
+    }
+
     const path = window.location.pathname.replace(/\/+$/, "") || "/";
-    const isSettingsPath = path === "/odoo/settings" || path.startsWith("/odoo/settings/");
-    const isSettingsAction =
-        actionToken === "settings" ||
-        actionToken === "base.action_general_configuration" ||
-        (typeof actionToken === "string" && (actionToken.includes("settings") || actionToken.includes("res.config.settings")));
-
-    if (isSettingsPath || isSettingsAction) {
-        const settingsApp = menuService.getAll?.().find(
-            (m) => m && (m.xmlid === "base.menu_administration" || normalizeMenuLabel(m.name).toLowerCase() === "settings")
+    if (path === "/odoo/settings" || path.startsWith("/odoo/settings/")) {
+        const settingsApp = (menuService.getAll?.() || []).find(
+            (m) =>
+                m &&
+                (m.xmlid === "base.menu_administration" ||
+                    normalizeMenuLabel(m.name).toLowerCase() === "settings")
         );
         if (settingsApp) {
             const settingsAppId = settingsApp.appID || settingsApp.id;
@@ -663,55 +712,22 @@ function resolveCurrentAppForTabs(menuService) {
         }
     }
 
-    const matchedActionMenu =
-        actionId || actionToken
-            ? menuService.getAll?.().find((menu) => {
-                  if (!menu) {
-                      return false;
-                  }
-                  return (
-                      (actionId && isActionMatch(menu.actionID, actionId)) ||
-                      (actionToken && typeof actionToken === "string" && menu.actionPath === actionToken)
-                  );
-              }) || null
-            : null;
+    if (Number.isFinite(storedAppId) && storedAppId > 0) {
+        const storedMenu = menuService.getMenu?.(storedAppId) || null;
+        if (storedMenu?.id) {
+            const appId = storedMenu.appID || storedMenu.id;
+            return menuService.getMenu?.(appId) || storedMenu;
+        }
+    }
 
-    const isDashboardMenuRoute =
-        isDashboardMenuLabel(routeMenu?.name) || isDashboardMenuLabel(matchedActionMenu?.name);
-    const hasNonDashboardRouteMenu = routeMenu?.id && !isDashboardMenuLabel(routeMenu.name);
-    const hasNonDashboardActionMenu = matchedActionMenu?.id && !isDashboardMenuLabel(matchedActionMenu.name);
-    const isDashboardRoute =
-        (!hasNonDashboardRouteMenu && !hasNonDashboardActionMenu) &&
-        (isDashboardActionToken(actionToken) || isDashboardMenuRoute || isDashboardContext());
-
-    if (isDashboardRoute) {
+    if (isDashboardActionToken(actionToken) || isDashboardContext()) {
         const dashboardApp = findDashboardApp(menuService);
         if (dashboardApp?.id) {
             return dashboardApp;
         }
     }
 
-    // 1. Action Menu Match (Active view/action currently rendering on screen)
-    if (hasNonDashboardActionMenu) {
-        const matchAppId = matchedActionMenu.appID || matchedActionMenu.id;
-        const app = menuService.getMenu?.(matchAppId) || matchedActionMenu;
-        if (app?.id) {
-            return app;
-        }
-    }
-
-    // 2. Current App from Odoo menuService
-    if (currentApp?.id && !isDashboardRoute && !isDashboardMenuLabel(currentApp.name)) {
-        return currentApp;
-    }
-
-    // 3. Fallback to routeMenu from URL menu_id parameter
-    if (hasNonDashboardRouteMenu) {
-        const routeAppId = routeMenu.appID || routeMenu.id;
-        return menuService.getMenu?.(routeAppId) || routeMenu;
-    }
-
-    return currentApp?.id ? currentApp : null;
+    return null;
 }
 
 function getCurrentAppSections(menuService) {
@@ -831,13 +847,34 @@ function handleGlobalBack() {
 function getCurrentActionContext() {
     const route = router?.current || {};
     const actionService = getWebclientActionService();
+    const controllerAction = actionService?.currentController?.action || null;
     const actionStack = Array.isArray(route.actionStack) ? route.actionStack : [];
-    const routeAction = actionStack.at(-1)?.action || route.action;
-    const currentAction = routeAction || actionService?.currentController?.action?.id || null;
-    const numericActionId = Number.parseInt(currentAction, 10);
+    const routeAction = actionStack.at(-1)?.action || route.action || null;
+
+    const controllerActionId = Number.parseInt(controllerAction?.id, 10);
+    const routeNumericActionId = Number.parseInt(routeAction, 10);
+
+    const actionId = Number.isFinite(controllerActionId)
+        ? controllerActionId
+        : Number.isFinite(routeNumericActionId)
+          ? routeNumericActionId
+          : null;
+
+    const actionPath =
+        controllerAction?.path || (typeof routeAction === "string" ? routeAction : null);
+
+    const actionToken =
+        controllerAction?.path ||
+        controllerAction?.tag ||
+        controllerAction?.xml_id ||
+        (Number.isFinite(controllerActionId) ? controllerActionId : null) ||
+        routeAction ||
+        null;
+
     return {
-        actionId: Number.isFinite(numericActionId) ? numericActionId : null,
-        actionToken: currentAction || null,
+        actionId,
+        actionToken,
+        actionPath,
     };
 }
 
@@ -846,31 +883,61 @@ function resolveCurrentMenu(menuService) {
         return null;
     }
 
+    const currentApp = resolveCurrentAppForTabs(menuService);
+    const currentAppId = currentApp?.id || null;
+
     const routeMenuId = Number.parseInt(router?.current?.menu_id, 10);
     const routeMenu =
         Number.isFinite(routeMenuId) && routeMenuId > 0 ? menuService.getMenu(routeMenuId) || null : null;
 
-    const { actionId, actionToken } = getCurrentActionContext();
+    const selectedMenu =
+        lastSelectedMenuId && menuService.getMenu
+            ? menuService.getMenu(lastSelectedMenuId) || null
+            : null;
+    const selectedBelongsToCurrentApp =
+        selectedMenu && (!currentAppId || (selectedMenu.appID || selectedMenu.id) === currentAppId);
+
+    const { actionId, actionToken, actionPath } = getCurrentActionContext();
     const storedAppId = Number.parseInt(window.sessionStorage.getItem("menu_id"), 10);
-    if (actionId || actionToken) {
+    if (actionId || actionToken || actionPath) {
         const matches = menuService.getAll().filter((menu) => {
             if (!menu) {
                 return false;
             }
             return (
                 (actionId && isActionMatch(menu.actionID, actionId)) ||
+                (actionPath && menu.actionPath === actionPath) ||
                 (actionToken && typeof actionToken === "string" && menu.actionPath === actionToken)
             );
         });
         if (matches.length) {
-            const currentApp = resolveCurrentAppForTabs(menuService);
-            const preferredAppId = currentApp?.id || routeMenu?.appID || routeMenu?.id || storedAppId;
-            return matches.find((menu) => menu.appID === preferredAppId) || matches[0];
+            const preferredAppId = currentAppId || routeMenu?.appID || routeMenu?.id || storedAppId;
+            if (selectedBelongsToCurrentApp) {
+                const exactSelectedMatch = matches.find(
+                    (menu) => menu.id === selectedMenu.id && (menu.appID || menu.id) === preferredAppId
+                );
+                if (exactSelectedMatch) {
+                    return exactSelectedMatch;
+                }
+            }
+            const appMatch = matches.find((menu) => (menu.appID || menu.id) === preferredAppId);
+            if (appMatch) {
+                return appMatch;
+            }
+            if (!currentAppId) {
+                return matches[0];
+            }
         }
     }
 
-    if (routeMenu) {
+    if (selectedBelongsToCurrentApp) {
+        return selectedMenu;
+    }
+    if (routeMenu && (!currentAppId || (routeMenu.appID || routeMenu.id) === currentAppId)) {
         return routeMenu;
+    }
+    if (currentApp) {
+        return currentApp;
     }
     return Number.isFinite(storedAppId) && storedAppId > 0 ? menuService.getMenu(storedAppId) || null : null;
 }
@@ -890,7 +957,8 @@ function menuTreeContains(menu, targetMenuId, targetActionId) {
 function findActiveTopSection(sections, currentMenu) {
     const { actionId } = getCurrentActionContext();
     return (
-        sections.find((section) => menuTreeContains(section, currentMenu?.id || null, actionId)) ||
+        (currentMenu?.id && sections.find((section) => menuTreeContains(section, currentMenu.id, null))) ||
+        (actionId && sections.find((section) => menuTreeContains(section, null, actionId))) ||
         sections[0] ||
         null
     );
@@ -1105,21 +1173,28 @@ function scrollToTarget(id) {
     window.setTimeout(() => target.classList.remove("kr_sp_target_flash"), 700);
 }
 
+function getWebclientEnv() {
+    return krakenEnv || window.odoo?.__WOWL_DEBUG__?.root?.env || null;
+}
+
 function getWebclientMenuService() {
+    if (krakenMenuService) {
+        return krakenMenuService;
+    }
     const wowlRoot = window.odoo?.__WOWL_DEBUG__?.root;
-    return wowlRoot?.menuService || wowlRoot?.env?.services?.menu || null;
+    return wowlRoot?.menuService || getWebclientEnv()?.services?.menu || null;
 }
 
 function getWebclientCommandService() {
-    return window.odoo?.__WOWL_DEBUG__?.root?.env?.services?.command || null;
+    return getWebclientEnv()?.services?.command || null;
 }
 
 function getWebclientActionService() {
-    return window.odoo?.__WOWL_DEBUG__?.root?.env?.services?.action || null;
+    return krakenActionService || getWebclientEnv()?.services?.action || null;
 }
 
 function getWebclientBus() {
-    return window.odoo?.__WOWL_DEBUG__?.root?.env?.bus || null;
+    return getWebclientEnv()?.bus || null;
 }
 
 function hasVisibleModal() {
@@ -1310,7 +1385,7 @@ function getSelectedCompanyName() {
         }
     }
 
-    const companyService = window.odoo?.__WOWL_DEBUG__?.root?.env?.services?.company;
+    const companyService = getWebclientEnv()?.services?.company;
     return companyService?.currentCompany?.name || "";
 }
 
@@ -1330,7 +1405,7 @@ function getSelectedCompanyId() {
         return sessionCompanyInfo.current_company;
     }
 
-    const companyService = window.odoo?.__WOWL_DEBUG__?.root?.env?.services?.company;
+    const companyService = getWebclientEnv()?.services?.company;
     return companyService?.currentCompany?.id || null;
 }
 
@@ -1408,7 +1483,7 @@ function getUserDisplayName() {
 }
 
 function isDebugMode() {
-    return !!window.odoo?.__WOWL_DEBUG__?.root?.env?.debug;
+    return !!getWebclientEnv()?.debug;
 }
 
 function getUserRoleLabel() {
@@ -1955,7 +2030,7 @@ async function mountUserMenu() {
     if (!mountHosts.length) {
         return;
     }
-    const env = window.odoo?.__WOWL_DEBUG__?.root?.env;
+    const env = getWebclientEnv();
     if (!env) {
         return;
     }
@@ -2009,7 +2084,7 @@ function buildTabsElement(menuService) {
         const descendants = collectActionableDescendants(section);
         const hasChildren = descendants.length > 0;
         signatureParts.push(
-            `${section.id}:${section.actionID || 0}:${hasChildren ? 1 : 0}:${descendants.length}`
+            `${section.id}:${label}:${section.actionID || 0}:${hasChildren ? 1 : 0}:${descendants.length}`
         );
         button.type = "button";
         button.className = "kr_sp_submenu_btn";
@@ -2082,21 +2157,21 @@ function renderTabsInViewport(viewport, menuService) {
     const nextSig = nextTabs.dataset.krTabsSignature || "";
     const nextAppId = nextTabs.dataset.krAppId || "";
 
-    // If the incoming tabs are empty, schedule a retry but also wipe any stale
-    // tabs that belong to a DIFFERENT app — never show old app's menus
+    // If the incoming tabs are empty, always clear any previous app's tabs so
+    // stale menus never remain visible. Only schedule a retry when no app has
+    // been resolved yet (early boot); an app with 0 sections (e.g. Discuss or
+    // Dashboard) is a valid final state.
     if (nextSig.startsWith("empty")) {
-        scheduleTabsRender();
-        if (!currentTabs) {
+        closeSubmenuPopover();
+        if (!currentTabs || currentTabs.dataset.krTabsSignature !== nextSig || currentTabs.children.length > 0) {
             viewport.replaceChildren(nextTabs);
-        } else {
-            const currentAppId = currentTabs.dataset.krAppId || "";
-            // Clear stale tabs when the app has changed
-            if (currentAppId !== nextAppId) {
-                viewport.replaceChildren(nextTabs);
-            }
         }
         updateTabsContainerVisibility(viewport);
-        return false;
+        if (!nextAppId) {
+            scheduleTabsRender();
+            return false;
+        }
+        return true;
     }
     if (!currentTabs) {
         viewport.replaceChildren(nextTabs);
@@ -2108,6 +2183,7 @@ function renderTabsInViewport(viewport, menuService) {
     if (currentAppId !== nextAppId) {
         closeSubmenuPopover();
         viewport.replaceChildren(nextTabs);
+        nextTabs.scrollLeft = 0;
         updateTabsContainerVisibility(viewport);
         return true;
     }
@@ -2414,7 +2490,27 @@ function menuInitial(name) {
     return token.toUpperCase();
 }
 
+function isArabicThemeMode() {
+    const lang = user?.context?.lang || user?.lang;
+    if (lang) {
+        return lang.toLowerCase().startsWith("ar");
+    }
+    if (document.documentElement && document.documentElement.getAttribute("dir") === "rtl") {
+        return true;
+    }
+    try {
+        if (typeof localStorage !== "undefined" && localStorage.getItem("use_arabic_overview") === "true") {
+            return true;
+        }
+    } catch (_) {}
+    return false;
+}
+
 function isDashboardMenuLabel(name) {
+    const raw = (name || "").trim().toLowerCase();
+    if (raw === "لوحة بيانات التحكم" || raw.includes("لوحة بيانات التحكم")) {
+        return true;
+    }
     const canonical = normalizeMenuLabel(name).toLowerCase().replace(/[^a-z0-9]/g, "");
     return canonical === "dashboard" || canonical === "dashboards";
 }
@@ -2601,10 +2697,14 @@ function pruneDuplicateDashboardItems(root) {
 
 function normalizeMenuLabel(name) {
     const cleaned = (name || "").replace(/[\uE000-\uF8FF]/g, "").trim();
-    if (cleaned === "Kraken Dashboard") {
-        return "Dashboard";
+    const isArabic = isArabicThemeMode();
+    if (cleaned === "Kraken Dashboard" || cleaned === "Dashboard") {
+        return isArabic ? "لوحة بيانات التحكم" : "Dashboard";
     }
-    return cleaned || "Dashboard";
+    if (cleaned === "لوحة بيانات التحكم") {
+        return isArabic ? "لوحة بيانات التحكم" : "Dashboard";
+    }
+    return cleaned || (isArabic ? "لوحة بيانات التحكم" : "Dashboard");
 }
 
 function menuIconSrc(menu) {
@@ -2624,28 +2724,74 @@ function menuIconSrc(menu) {
     return null;
 }
 
+function findFirstActionableMenu(menuService, menu) {
+    if (!menu?.id) {
+        return null;
+    }
+    if (menu.actionID) {
+        return menu;
+    }
+    const tree =
+        menuService?.getMenu?.(menu.id) && typeof menuService.getMenuAsTree === "function"
+            ? menuService.getMenuAsTree(menu.id)
+            : menu;
+    const descendants = collectActionableDescendants(tree);
+    if (descendants.length) {
+        return menuService?.getMenu?.(descendants[0].id) || descendants[0];
+    }
+    return null;
+}
+
 function navigateToMenu(menuId, actionId) {
-    if (!menuId) {
+    const numericMenuId = Number(menuId);
+    if (!Number.isFinite(numericMenuId) || numericMenuId <= 0) {
         return;
     }
     trackNavigationHistory();
     closeWorkspaceModal();
+    closeSubmenuPopover();
     tabsRenderRetryCount = 0;
-    try {
-        window.sessionStorage.setItem("menu_id", String(menuId));
-    } catch {}
+
     const menuService = getWebclientMenuService();
     if (menuService?.selectMenu) {
-        try {
-            menuService.selectMenu(Number(menuId));
+        const rawMenu = menuService.getMenu?.(numericMenuId) || null;
+        const targetMenu = rawMenu
+            ? findFirstActionableMenu(menuService, rawMenu) || rawMenu
+            : numericMenuId;
+        lastSelectedMenuId = typeof targetMenu === "object" ? targetMenu.id : numericMenuId;
+
+        if (typeof targetMenu === "object" && !targetMenu.actionID) {
+            if (menuService.setCurrentMenu) {
+                menuService.setCurrentMenu(targetMenu);
+            }
+            runSafely("sync tabs after setCurrentMenu", () => {
+                renderAllTabs();
+                syncActiveSidebarApp();
+                mountScrollers();
+            });
             return;
-        } catch (error) {
-            logThemeError("menu navigation via selectMenu failed", error);
         }
+
+        Promise.resolve(menuService.selectMenu(targetMenu))
+            .then(() => {
+                runSafely("post-selectMenu tabs sync", () => {
+                    renderAllTabs();
+                    syncActiveSidebarApp();
+                    mountScrollers();
+                });
+            })
+            .catch((error) => {
+                logThemeError("menu navigation via selectMenu failed", error);
+                runSafely("restore active sidebar on failed nav", () => {
+                    renderAllTabs();
+                    syncActiveSidebarApp();
+                });
+            });
+        return;
     }
 
     const hash = new URLSearchParams();
-    hash.set("menu_id", String(menuId));
+    hash.set("menu_id", String(numericMenuId));
     if (actionId) {
         hash.set("action", String(actionId));
     }
@@ -3456,7 +3602,9 @@ function syncActiveSidebarApp() {
     const currentApp = resolveCurrentAppForTabs(menuService);
     const currentAppId = currentApp?.id ? String(currentApp.id) : null;
     const currentAppName = currentApp?.name ? normalizeMenuLabel(currentApp.name).toLowerCase() : "";
-    const isDashboard = isDashboardContext() || isPendingDashboardNavigation();
+    const isDashboard = currentApp?.id
+        ? isDashboardMenuLabel(currentApp.name)
+        : isDashboardContext() || isPendingDashboardNavigation();
 
     document.querySelectorAll(".kr_sp_rail_apps .kr_sp_rail_btn").forEach((button) => {
         const menuId = button.dataset.krMenuId;
@@ -3488,41 +3636,68 @@ function flushStaleTabs() {
 }
 
 function bindNavigationRefresh(scheduleRunFeatures) {
-    const resetAndSchedule = () => {
-        tabsRenderRetryCount = 0;
-        scheduleRunFeatures();
+    const schedule = () => {
+        if (typeof scheduleRunFeatures === "function") {
+            scheduleRunFeatures();
+        }
     };
 
-    // On ROUTE_CHANGE: immediately flush stale tabs, then schedule a
-    // delayed render so Odoo's menuService has time to settle getCurrentApp()
+    const syncTabsNow = () => {
+        runSafely("sync tabs immediately", () => {
+            renderAllTabs();
+            syncActiveSidebarApp();
+            mountScrollers();
+        });
+    };
+
+    const onUiUpdated = () => {
+        tabsRenderRetryCount = 0;
+        syncTabsNow();
+        schedule();
+    };
+
     const onRouteChange = () => {
+        lastSelectedMenuId = null;
         closeSubmenuPopover();
         flushStaleTabs();
         trackNavigationHistory();
         tabsRenderRetryCount = 0;
-        // Render immediately (catches fast navigations)
-        scheduleRunFeatures();
-        // Also schedule a delayed render in case the menu service
-        // hasn't updated getCurrentApp() yet on the first rAF tick
+        schedule();
         const stamp = Date.now();
         tabsRenderScheduledAt = stamp;
         window.setTimeout(() => {
             if (tabsRenderScheduledAt === stamp) {
                 tabsRenderRetryCount = 0;
-                scheduleRunFeatures();
+                syncTabsNow();
+                schedule();
             }
         }, 120);
         window.setTimeout(() => {
             if (tabsRenderScheduledAt === stamp) {
                 tabsRenderRetryCount = 0;
-                scheduleRunFeatures();
+                syncTabsNow();
+                schedule();
             }
         }, 350);
     };
 
     const onAppChanged = () => {
+        const menuService = getWebclientMenuService();
+        const currentAppId = menuService?.getCurrentApp?.()?.id || null;
+        if (lastSelectedMenuId && menuService?.getMenu) {
+            const selectedMenu = menuService.getMenu(lastSelectedMenuId);
+            if (!selectedMenu || (currentAppId && (selectedMenu.appID || selectedMenu.id) !== currentAppId)) {
+                lastSelectedMenuId = null;
+            }
+        }
+        cachedRootMenus = null;
+        closeSubmenuPopover();
         flushStaleTabs();
-        resetAndSchedule();
+        tabsRenderRetryCount = 0;
+        // Immediately sync tabs & active sidebar item in the same tick that
+        // Odoo updates menuService.getCurrentApp(), before router pushState runs.
+        syncTabsNow();
+        schedule();
     };
 
     if (!boundRouteEvents) {
@@ -3532,15 +3707,72 @@ function bindNavigationRefresh(scheduleRunFeatures) {
 
     const envBus = getWebclientBus();
     if (envBus && envBus !== boundEnvBus) {
-        if (boundEnvBus) {
-            boundEnvBus.removeEventListener("MENUS:APP-CHANGED", onAppChanged);
-            boundEnvBus.removeEventListener("ACTION_MANAGER:UI-UPDATED", resetAndSchedule);
+        if (boundEnvBus && boundEnvBusHandlers) {
+            boundEnvBus.removeEventListener("MENUS:APP-CHANGED", boundEnvBusHandlers.onAppChanged);
+            boundEnvBus.removeEventListener("ACTION_MANAGER:UI-UPDATED", boundEnvBusHandlers.onUiUpdated);
+            boundEnvBus.removeEventListener("WEB_CLIENT_READY", boundEnvBusHandlers.onUiUpdated);
         }
         boundEnvBus = envBus;
+        boundEnvBusHandlers = { onAppChanged, onUiUpdated };
         boundEnvBus.addEventListener("MENUS:APP-CHANGED", onAppChanged);
-        boundEnvBus.addEventListener("ACTION_MANAGER:UI-UPDATED", resetAndSchedule);
+        boundEnvBus.addEventListener("ACTION_MANAGER:UI-UPDATED", onUiUpdated);
+        boundEnvBus.addEventListener("WEB_CLIENT_READY", onUiUpdated);
     }
 }
+
+function ensureActionManagerObserver(scheduleRunFeatures) {
+    const target = document.querySelector(".o_web_client > .o_action_manager") || document.body;
+    if (!target || observedRootNode === target) {
+        return;
+    }
+    if (rootObserver) {
+        rootObserver.disconnect();
+    }
+    rootObserver = new MutationObserver(scheduleRunFeatures);
+    try {
+        rootObserver.observe(target, { childList: true, subtree: false });
+        observedRootNode = target;
+    } catch (error) {
+        logThemeError("failed to observe action manager", error);
+    }
+}
+
+function runFeatures() {
+    renderScheduled = false;
+    runSafely("ensure action manager observer", () => ensureActionManagerObserver(scheduleRunFeatures));
+    runSafely("bind navigation refresh", () => bindNavigationRefresh(scheduleRunFeatures));
+    runSafely("render global shell", renderGlobalShell);
+    runSafely("setup modal viewport guard", setupModalViewportGuard);
+    runSafely("normalize modal viewport state", normalizeModalViewportState);
+    runSafely("render shared topbars", renderAllTopbars);
+    runSafely("sync pending action skeleton", syncPendingActionSkeleton);
+    runSafely("render tabs", renderAllTabs);
+    runSafely("sync company brand name", syncCompanyBrandName);
+    runSafely("sync company brand logo", syncCompanyBrandLogo);
+    runSafely("sync profile details", syncProfileDetails);
+    runSafely("refresh dashboard overview", refreshDashboardOverview);
+    runSafely("sync dashboard footer context", syncDashboardFooterContext);
+    runSafely("mount system tray", mountSystemTray);
+    runSafely("mount user menu", mountUserMenu);
+    runSafely("mount scrollers", mountScrollers);
+    runSafely("setup control buttons", setupControlButtons);
+    runSafely("refresh theme scope", refreshThemeScope);
+    runSafely("apply color theme", () => applyColorTheme(getColorTheme()));
+    runSafely("mark dashboard ready", () => markDashboardReady(".kr_sp_pending_shell"));
+    runSafely("refresh dashboard footer data", refreshDashboardFooterData);
+    runSafely("build sidebar apps", buildSidebarApps);
+    runSafely("sync active sidebar app", syncActiveSidebarApp);
+}
+
+function scheduleRunFeatures() {
+    if (renderScheduled) {
+        return;
+    }
+    renderScheduled = true;
+    window.requestAnimationFrame(runFeatures);
+}
+
+globalScheduleRunFeatures = scheduleRunFeatures;
 
 function start() {
     if (!document.body) {
@@ -3552,50 +3784,24 @@ function start() {
         window.addEventListener("popstate", trackNavigationHistory);
         window.addEventListener("hashchange", trackNavigationHistory);
     }
-    const runFeatures = () => {
-        renderScheduled = false;
-        runSafely("bind navigation refresh", () => bindNavigationRefresh(scheduleRunFeatures));
-        runSafely("render global shell", renderGlobalShell);
-        runSafely("setup modal viewport guard", setupModalViewportGuard);
-        runSafely("normalize modal viewport state", normalizeModalViewportState);
-        runSafely("render shared topbars", renderAllTopbars);
-        runSafely("sync pending action skeleton", syncPendingActionSkeleton);
-        runSafely("render tabs", renderAllTabs);
-        runSafely("sync company brand name", syncCompanyBrandName);
-        runSafely("sync company brand logo", syncCompanyBrandLogo);
-        runSafely("sync profile details", syncProfileDetails);
-        runSafely("refresh dashboard overview", refreshDashboardOverview);
-        runSafely("sync dashboard footer context", syncDashboardFooterContext);
-        runSafely("mount system tray", mountSystemTray);
-        runSafely("mount user menu", mountUserMenu);
-        runSafely("mount scrollers", mountScrollers);
-        runSafely("setup control buttons", setupControlButtons);
-        runSafely("refresh theme scope", refreshThemeScope);
-        runSafely("apply color theme", () => applyColorTheme(getColorTheme()));
-        runSafely("mark dashboard ready", () => markDashboardReady(".kr_sp_pending_shell"));
-        runSafely("refresh dashboard footer data", refreshDashboardFooterData);
-        runSafely("build sidebar apps", buildSidebarApps);
-        runSafely("sync active sidebar app", syncActiveSidebarApp);
-    };
-
-    const scheduleRunFeatures = () => {
-        if (renderScheduled) {
-            return;
-        }
-        renderScheduled = true;
-        window.requestAnimationFrame(runFeatures);
-    };
-
-    const actionManager = document.querySelector(".o_web_client > .o_action_manager") || document.body;
-    const rootObserver = new MutationObserver(scheduleRunFeatures);
-    try {
-        rootObserver.observe(actionManager, { childList: true, subtree: false });
-    } catch (error) {
-        logThemeError("failed to observe action manager", error);
-    }
+    ensureActionManagerObserver(scheduleRunFeatures);
     runSafely("initial scrollers mount", mountScrollers);
     runSafely("initial feature run", runFeatures);
 }
+
+registry.category("services").add("kraken_shell", {
+    dependencies: ["menu", "action"],
+    start(env, { menu, action }) {
+        krakenEnv = env;
+        krakenMenuService = menu;
+        krakenActionService = action;
+        runSafely("bind navigation refresh from kraken_shell service", () => {
+            bindNavigationRefresh(globalScheduleRunFeatures);
+            globalScheduleRunFeatures();
+        });
+        return {};
+    },
+});
 
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start, { once: true });
