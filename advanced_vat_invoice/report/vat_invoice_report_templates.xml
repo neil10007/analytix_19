@@ -450,13 +450,22 @@
                                                     <span t-esc="tax_total" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
                                                 </td>
                                             </tr>
+                                            <tr style="border-bottom: 1px solid #E2E8F0;">
+                                                <td style="padding: 6px 0; font-weight: bold; color: #1E293B;">
+                                                    Amount Due<br/>
+                                                    <span style="font-size: 8pt; color: #64748B; font-weight: normal;">إجمالي المبلغ المستحق</span>
+                                                </td>
+                                                <td style="text-align: right; padding: 6px 0; font-weight: normal; color: #1E293B; vertical-align: middle;" class="text-right text-end">
+                                                    <span t-esc="doc.amount_residual" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
+                                                </td>
+                                            </tr>
                                             <tr style="border-top: 2px solid #1E293B; border-bottom: 2px solid #1E293B; background-color: #F8FAFC;">
                                                 <td style="padding: 8px 0; font-weight: bold; color: #1E293B;">
-                                                    Amount Due<br/>
-                                                    <span style="font-size: 8pt; color: #475569; font-weight: normal;">إجمالي المبلغ المستحق</span>
+                                                    Total Amount (incl. VAT)<br/>
+                                                    <span style="font-size: 8pt; color: #475569; font-weight: normal;">إجمالي المبلغ (شامل الضريبة)</span>
                                                 </td>
                                                 <td style="text-align: right; padding: 8px 0; font-weight: bold; color: #1E293B; font-size: 11pt; vertical-align: middle;" class="text-right text-end">
-                                                    <span t-esc="doc.amount_residual" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
+                                                    <span t-esc="doc.amount_total" t-options='{"widget": "monetary", "display_currency": doc.currency_id}'/>
                                                 </td>
                                             </tr>
                                         </tbody>
