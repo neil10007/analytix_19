@@ -104,7 +104,7 @@ body.kr_sp_theme_dark :is(input, select, textarea, .o_input, .form-control, .for
 body.kr_sp_theme_dark input:not([type="checkbox"]):not([type="radio"]),
 body.kr_sp_theme_dark textarea,
 body.kr_sp_theme_dark select,
-body.kr_sp_theme_dark .o_input {
+body.kr_sp_theme_dark .o_input:not(span.position-absolute) {
     background-color: #111827 !important;
     background: #111827 !important;
     color: #ffffff !important;
@@ -1176,10 +1176,10 @@ body.kr_sp_theme_dark .o_web_client .o_main_navbar .o_menu_sections .o_nav_entry
     color: #111827 !important;
 }
 
-.o_web_client .o_searchview + .o_searchview_dropdown_toggler,
-.o_web_client .o_control_panel .o_searchview_dropdown_toggler {
+.o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn,
+.o_web_client .o_control_panel .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
     border-color: var(--kr-dark-border);
-    background: #18212f;
+    background: #111827;
     color: var(--kr-dark-muted);
 }
 
@@ -1771,9 +1771,9 @@ body.kr_sp_theme_dark .o_notification_close:hover {
     opacity: 1;
 }
 
-body.kr_sp_theme_dark .modal :is(.form-control, .form-select, .o_input, input:not([type="checkbox"]):not([type="radio"]), textarea, select),
-body.kr_sp_theme_dark .o_dialog :is(.form-control, .form-select, .o_input, input:not([type="checkbox"]):not([type="radio"]), textarea, select),
-body.kr_sp_theme_dark .o_web_client :is(.form-control, .form-select, .o_input, input:not([type="checkbox"]):not([type="radio"]), textarea, select, .o_field_monetary, .o_field_number, .o_field_float, .o_field_many2one, .o_field_selection, .o_field_char, .o_field_text) {
+body.kr_sp_theme_dark .modal :is(.form-control, .form-select, .o_input:not(span.position-absolute), input:not([type="checkbox"]):not([type="radio"]), textarea, select),
+body.kr_sp_theme_dark .o_dialog :is(.form-control, .form-select, .o_input:not(span.position-absolute), input:not([type="checkbox"]):not([type="radio"]), textarea, select),
+body.kr_sp_theme_dark .o_web_client :is(.form-control, .form-select, .o_input:not(span.position-absolute), input:not([type="checkbox"]):not([type="radio"]), textarea, select, .o_field_monetary, .o_field_number, .o_field_float, .o_field_many2one, .o_field_selection, .o_field_char, .o_field_text) {
     --o-input-text-color: #ffffff !important;
     --o-input-bg: #111827 !important;
     --o-input-border-color: #2b3647 !important;
@@ -1784,9 +1784,9 @@ body.kr_sp_theme_dark .o_web_client :is(.form-control, .form-select, .o_input, i
     opacity: 1 !important;
 }
 
-body.kr_sp_theme_dark .o_web_client :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .form-control, .form-select, .o_input):is(:disabled, [disabled], [readonly], :read-only, .disabled, .o_disabled),
-body.kr_sp_theme_dark .o_web_client .o_readonly_modifier :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o_input, span, div, a),
-body.kr_sp_theme_dark .o_web_client .o_field_widget:is(.o_readonly_modifier, .o_disabled, [disabled]) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o_input, span, div, a) {
+body.kr_sp_theme_dark .o_web_client :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .form-control, .form-select, .o_input:not(span.position-absolute)):is(:disabled, [disabled], [readonly], :read-only, .disabled, .o_disabled),
+body.kr_sp_theme_dark .o_web_client .o_readonly_modifier :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o_input:not(span.position-absolute), span:not(.opacity-0):not(.o_monetary_ghost_value), div, a),
+body.kr_sp_theme_dark .o_web_client .o_field_widget:is(.o_readonly_modifier, .o_disabled, [disabled]) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o_input:not(span.position-absolute), span:not(.opacity-0):not(.o_monetary_ghost_value), div, a) {
     --o-input-text-color: #ffffff !important;
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
@@ -1794,10 +1794,31 @@ body.kr_sp_theme_dark .o_web_client .o_field_widget:is(.o_readonly_modifier, .o_
     background-color: #18212f !important;
 }
 
-body.kr_sp_theme_dark .o_web_client :is(.o_field_monetary, .o_field_number, .o_field_float, .o_field_many2one, .o_field_selection, .o_field_widget) :is(input, .o_input, span, div, a, p, .o_monetary_currency, .input-group-text) {
+body.kr_sp_theme_dark .o_web_client :is(.o_field_monetary, .o_field_number, .o_field_float, .o_field_many2one, .o_field_selection, .o_field_widget) :is(input, .o_input:not(span.position-absolute), span:not(.opacity-0):not(.o_monetary_ghost_value), div, a, p, .o_monetary_currency, .input-group-text) {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
     opacity: 1 !important;
+}
+
+body.kr_sp_theme_dark .o_web_client .o_field_monetary span.o_input.position-absolute,
+body.kr_sp_theme_dark .modal .o_field_monetary span.o_input.position-absolute,
+body.kr_sp_theme_dark .o_dialog .o_field_monetary span.o_input.position-absolute {
+    background: transparent !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+}
+
+body.kr_sp_theme_dark .o_web_client .o_field_monetary .opacity-0,
+body.kr_sp_theme_dark .o_web_client .o_field_monetary .o_monetary_ghost_value,
+body.kr_sp_theme_dark .modal .o_field_monetary .opacity-0,
+body.kr_sp_theme_dark .modal .o_field_monetary .o_monetary_ghost_value,
+body.kr_sp_theme_dark .o_dialog .o_field_monetary .opacity-0,
+body.kr_sp_theme_dark .o_dialog .o_field_monetary .o_monetary_ghost_value {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 
 body.kr_sp_theme_dark .o_web_client :is(.text-danger, .text-danger-emphasis, .invalid-feedback) {

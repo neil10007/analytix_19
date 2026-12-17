@@ -77,3 +77,40 @@
     border-color: #2b3647;
     color: #e5e7eb;
 }
+
+@media (max-width: 991.98px) {
+    .o-mail-Form-chatter,
+    .o-mail-Form-chatter.o-aside,
+    .o-mail-Form-chatter.o-aside.tt_chatter_collapsed {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+        border-left: 0 !important;
+        margin-top: 8px;
+    }
+
+    .o-mail-Form-chatter.o-aside .o-mail-Chatter,
+    .o-mail-Form-chatter:not(.o-aside) .o-mail-Chatter {
+        padding: 12px 10px 20px;
+    }
+
+    .o-mail-Form-chatter .o-mail-Chatter-topbar {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .o-mail-Form-chatter .o-mail-Chatter-topbar .btn {
+        min-height: 34px;
+        font-size: 12px;
+    }
+
+    .o-mail-Form-chatter.o-aside.tt_chatter_collapsed .o-mail-Chatter {
+        display: flex !important;
+    }
+
+    .o-mail-Form-chatter .tt_chatter_resize,
+    .o-mail-Form-chatter .tt_chatter_collapse {
+        display: none !important;
+    }
+}

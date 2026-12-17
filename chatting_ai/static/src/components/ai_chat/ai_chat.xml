@@ -46,30 +46,30 @@
                             
                             <!-- Suggestions Grid -->
                             <div class="d-flex flex-column gap-2 text-start">
-                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('Which accounts have the highest transactions?')">
+                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('View invoices from this month')">
                                     <div class="d-flex align-items-center">
-                                        <div class="ai_sugg_icon me-2 text-primary"><i class="fa fa-line-chart"></i></div>
+                                        <div class="ai_sugg_icon me-2 text-primary"><i class="fa fa-folder-open-o"></i></div>
                                         <div>
-                                            <div class="ai_sugg_title">Which accounts have highest transactions?</div>
-                                            <div class="ai_sugg_sub">Activity analytics and volume breakdown</div>
+                                            <div class="ai_sugg_title">View invoices from this month</div>
+                                            <div class="ai_sugg_sub">Open customer invoices &amp; period breakdown</div>
                                         </div>
                                     </div>
                                 </button>
-                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('Today total invoices ?')">
-                                    <div class="d-flex align-items-center">
-                                        <div class="ai_sugg_icon me-2 text-success"><i class="fa fa-file-text-o"></i></div>
-                                        <div>
-                                            <div class="ai_sugg_title">Today total invoices?</div>
-                                            <div class="ai_sugg_sub">Review today's customer sales &amp; billing</div>
-                                        </div>
-                                    </div>
-                                </button>
-                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('Today total expense ?')">
+                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('View bills from this month')">
                                     <div class="d-flex align-items-center">
                                         <div class="ai_sugg_icon me-2 text-warning"><i class="fa fa-credit-card"></i></div>
                                         <div>
-                                            <div class="ai_sugg_title">Today total expense?</div>
-                                            <div class="ai_sugg_sub">Summary of recorded vendor bills</div>
+                                            <div class="ai_sugg_title">View bills from this month</div>
+                                            <div class="ai_sugg_sub">Open &amp; analyze recorded vendor expenses</div>
+                                        </div>
+                                    </div>
+                                </button>
+                                <button class="ai_suggestion_card" t-on-click="() => this.clickSuggestion('View products in inventory')">
+                                    <div class="d-flex align-items-center">
+                                        <div class="ai_sugg_icon me-2 text-success"><i class="fa fa-cubes"></i></div>
+                                        <div>
+                                            <div class="ai_sugg_title">View products in inventory</div>
+                                            <div class="ai_sugg_sub">Inspect stock on hand, prices &amp; master list</div>
                                         </div>
                                     </div>
                                 </button>
@@ -101,7 +101,7 @@
 
                         <!-- Assistant Message -->
                         <t t-else="">
-                            <div class="d-flex mb-3 justify-content-start align-items-start gap-2">
+                            <div t-if="msg.content || !msg.isStreaming" class="d-flex mb-3 justify-content-start align-items-start gap-2">
                                 <div class="ai_assistant_avatar" title="Ask AI">
                                     <span>Ai</span>
                                 </div>
@@ -113,9 +113,20 @@
                                         <t t-else="">
                                             <t t-esc="msg.content" />
                                         </t>
+                                        <span t-if="msg.isStreaming" class="ai_stream_cursor"></span>
                                     </div>
                                     <!-- Assistant Message Footer -->
-                                    <div class="ai_msg_actions">
+                                    <!-- Open in 360 Accounting button when action is available -->
+                                    <t t-if="msg.action and !msg.isStreaming">
+                                        <div class="ai_open_action_bar mt-2">
+                                            <button class="btn btn-sm ai_open_odoo_btn w-100" t-on-click="() => this.openAction(msg.action)">
+                                                <i class="fa fa-external-link me-2"></i>
+                                                <span>Open in 360 Accounting</span>
+                                                <i class="fa fa-arrow-right ms-2"></i>
+                                            </button>
+                                        </div>
+                                    </t>
+                                    <div t-if="!msg.isStreaming" class="ai_msg_actions">
                                         <button class="ai_action_btn" t-on-click="() => this.copyMessage(msg_index)" title="Copy message">
                                             <i t-attf-class="fa {{ msg.copied ? 'fa-check text-success' : 'fa-clipboard' }} me-1"></i>
                                             <span t-esc="msg.copied ? 'Copied' : 'Copy'"/>
@@ -130,19 +141,18 @@
                     </t>
                     
                     <!-- Loading / Thinking Indicator -->
-                    <t t-if="state.isLoading">
+                    <t t-if="state.isLoading and !hasActiveStreamBubble">
                         <div class="d-flex mb-3 justify-content-start align-items-start gap-2">
                             <div class="ai_assistant_avatar" title="Ask AI">
                                 <span>Ai</span>
                             </div>
                             <div class="ai_assistant_card ai_loading_card shadow-sm">
-                                <div class="d-flex align-items-center gap-2">
+                                <div class="d-flex align-items-center">
                                     <div class="ai_typing_dots">
                                         <span class="ai_dot"></span>
                                         <span class="ai_dot"></span>
                                         <span class="ai_dot"></span>
                                     </div>
-                                    <span class="ai_loading_text">Analyzing accounting data...</span>
                                 </div>
                             </div>
                         </div>
@@ -157,7 +167,14 @@
                                placeholder="Ask anything about invoices, bills, KPIs..." 
                                t-model="state.inputValue" 
                                t-on-keydown="onKeydown"/>
-                        <button class="btn ai_send_btn" 
+                        <button t-if="state.isLoading"
+                                class="btn ai_send_btn ai_stop_btn"
+                                t-on-click="stopStreaming"
+                                title="Stop Generating">
+                            <i class="fa fa-stop"></i>
+                        </button>
+                        <button t-else=""
+                                class="btn ai_send_btn" 
                                 t-att-disabled="!state.inputValue.trim()"
                                 t-on-click="sendMessage" 
                                 title="Send Message">

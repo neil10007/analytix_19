@@ -94,7 +94,7 @@
         font-weight: 500 !important;
     }
 
-    .o_form_view :is(.o_input, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o-autocomplete--input, .form-control, .form-select) {
+    .o_form_view :is(.o_input:not(span.position-absolute), input:not([type="checkbox"]):not([type="radio"]), select, textarea, .o-autocomplete--input, .form-control, .form-select) {
         --o-input-text-color: #ffffff !important;
         --o-input-bg: #111827 !important;
         --o-input-border-color: rgba(255, 255, 255, 0.2) !important;
@@ -137,24 +137,38 @@
         opacity: 1 !important;
     }
 
-    .o_form_view .o_field_widget :is(span, div, p, a:not(.o_form_uri), input, select, textarea, .o_input, .o_text_overflow, .o_monetary_currency, .input-group-text) {
+    .o_form_view .o_field_widget :is(span:not(.opacity-0):not(.o_monetary_ghost_value), div, p, a:not(.o_form_uri), input, select, textarea, .o_input:not(span.position-absolute), .o_text_overflow, .o_monetary_currency, .input-group-text) {
         color: #ffffff !important;
         opacity: 1 !important;
     }
 
     .o_form_view .o_field_monetary,
-    .o_form_view .o_field_monetary > span,
-    .o_form_view .o_field_monetary .o_input,
+    .o_form_view .o_field_monetary > span:not(.opacity-0):not(.o_input),
+    .o_form_view .o_field_monetary input.o_input,
     .o_form_view .o_field_number,
     .o_form_view .o_field_number .o_input,
     .o_form_view .o_field_float,
     .o_form_view .o_field_float .o_input,
     .o_form_view .input-group-text,
     .o_form_view .o_monetary_currency,
-    .o_form_view .o_row span {
+    .o_form_view .o_row span:not(.opacity-0):not(.o_monetary_ghost_value) {
         color: #ffffff !important;
         font-weight: 500 !important;
         opacity: 1 !important;
+    }
+
+    .o_form_view .o_field_monetary span.o_input.position-absolute {
+        background: transparent !important;
+        background-color: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        pointer-events: none !important;
+    }
+
+    .o_form_view .o_field_monetary .opacity-0,
+    .o_form_view .o_field_monetary .o_monetary_ghost_value {
+        opacity: 0 !important;
+        visibility: hidden !important;
     }
 
     .o_form_view .o_input::placeholder,

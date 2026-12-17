@@ -19,21 +19,30 @@
         box-shadow: none !important;
     }
 
-    .o_cp_searchview .kr_cp_search_menu_anchor .o_searchview_dropdown_toggler,
-    .o_searchview + .o_searchview_dropdown_toggler,
-    .o_control_panel .o_searchview_dropdown_toggler {
-        border: 0 !important;
-        background: transparent !important;
+    .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn,
+    .o_control_panel .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 0 8px 0 12px !important;
+        border-radius: 18px 0 0 18px !important;
+        border: 1px solid var(--kr-dark-border) !important;
+        border-right: 0 !important;
+        background: #111827 !important;
         color: #9ca3af !important;
         box-shadow: none !important;
+        cursor: pointer;
     }
 
-    .o_cp_searchview .kr_cp_search_menu_anchor .o_searchview_dropdown_toggler:hover,
-    .o_cp_searchview .kr_cp_search_menu_anchor .o_searchview_dropdown_toggler:focus,
-    .o_searchview + .o_searchview_dropdown_toggler:hover,
-    .o_control_panel .o_searchview_dropdown_toggler:hover,
-    .o_control_panel .o_searchview_dropdown_toggler:focus {
-        background: rgba(255, 255, 255, 0.08) !important;
+    .o_cp_searchview:hover .o_searchview_dropdown_toggler.kr_cp_search_menu_btn,
+    .o_cp_searchview:focus-within .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+        border-color: #475569 !important;
+        background: #18212f !important;
+    }
+
+    .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn:hover,
+    .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn:focus {
         color: #00d4c8 !important;
     }
 
@@ -45,6 +54,19 @@
         box-shadow: none !important;
     }
 
+    .o_cp_searchview .o_searchview {
+        border-radius: 18px;
+        border: 1px solid var(--kr-dark-border);
+    }
+
+    .o_cp_searchview .o_searchview.kr_searchview_with_menu {
+        border-radius: 0 18px 18px 0 !important;
+        border-left: 0 !important;
+        padding-left: 4px;
+    }
+
+    .o_cp_searchview:hover .o_searchview,
+    .o_cp_searchview:focus-within .o_searchview,
     .o_searchview:hover,
     .o_searchview:focus,
     .o_searchview:focus-within {

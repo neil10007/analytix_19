@@ -192,6 +192,31 @@ body.kr_sp_theme_dark .kr_sp_back_btn,
     }
 }
 
+body.kr_sp_theme_dark .kr_sp_mobile_apps_btn,
+.o_web_client.kr_sp_theme_dark .kr_sp_mobile_apps_btn {
+    background: var(--kr-color-accent-soft, rgba(0, 212, 200, 0.16));
+    border-color: rgba(0, 212, 200, 0.35);
+    color: var(--kr-color-accent, #00d4c8);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--kr-color-accent, #00d4c8);
+        border-color: var(--kr-color-accent, #00d4c8);
+        color: #000000;
+    }
+}
+
+body.kr_sp_theme_dark .kr_sp_mobile_theme_btn,
+.o_web_client.kr_sp_theme_dark .kr_sp_mobile_theme_btn {
+    color: #fbbf24;
+
+    &:hover,
+    &:focus-visible {
+        background: #202b3a;
+        color: #fde68a;
+    }
+}
+
 
 .kr_sp_tabs {
     scrollbar-width: thin;
@@ -272,6 +297,28 @@ body.kr_sp_theme_dark .kr_sp_back_btn,
     border-color: #2b3647;
     background: #18212f;
     color: #e5e7eb;
+}
+
+.kr_sp_submenu_backdrop.is-visible {
+    background: rgba(2, 6, 23, 0.68);
+}
+
+.kr_sp_submenu_popover_wrap.kr_sp_submenu_sheet::before {
+    background: #475569;
+}
+
+.kr_sp_submenu_popover_wrap.kr_sp_submenu_sheet .kr_sp_submenu_sheet_header {
+    border-bottom-color: #2b3647;
+}
+
+.kr_sp_submenu_sheet_title {
+    color: #f8fafc;
+}
+
+.kr_sp_submenu_sheet_close {
+    border-color: #2b3647;
+    background: #202b3a;
+    color: #cbd5e1;
 }
 
 .kr_sp_submenu_group_title,
@@ -460,4 +507,123 @@ body.kr_sp_theme_dark .kr_sp_back_btn,
 .o_web_client.kr_sp_global_mode .o-mail-DiscussContent-core {
     background: #111827 !important;
     color: #e5e7eb;
+}
+
+@media (max-width: 768px) {
+    body.kr_sp_theme_dark .kr_sp_topbar,
+    .o_web_client.kr_sp_theme_dark .kr_sp_topbar {
+        background: #0d1b2a !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        box-shadow: none !important;
+    }
+
+    body.kr_sp_theme_dark :is(.kr_sp_brand_section, .kr_sp_topbar_icons, .kr_sp_right_section, .kr_sp_profile) {
+        background: transparent !important;
+        border-color: transparent !important;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_mobile_drawer_btn {
+        background: rgba(0, 212, 200, 0.16);
+        border-color: rgba(0, 212, 200, 0.35);
+        color: #00d4c8;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_mobile_app_label {
+        color: #f8fafc;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_backdrop {
+        background: rgba(2, 6, 23, 0.7);
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_panel {
+        background: #0f172a;
+        color: #e5e7eb;
+        border-right: 1px solid #1e293b;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_header,
+    body.kr_sp_theme_dark .kr_sp_drawer_controls {
+        border-bottom-color: #1e293b;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_company {
+        color: #f8fafc;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_close {
+        background: #1e293b;
+        border-color: #334155;
+        color: #cbd5e1;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_theme_switch {
+        background: #18212f;
+        border-color: #2b3647;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_theme_btn {
+        color: #94a3b8;
+
+        &.is-active {
+            background: #243247;
+            color: #f8fafc;
+        }
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_all_apps_btn {
+        background: rgba(0, 212, 200, 0.16);
+        border-color: rgba(0, 212, 200, 0.35);
+        color: #00d4c8;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_menu_link,
+    body.kr_sp_theme_dark .kr_sp_drawer_menu_toggle {
+        color: #e2e8f0;
+
+        &:hover,
+        &:focus-visible {
+            background: #1e293b;
+        }
+
+        &.is-active {
+            background: rgba(0, 212, 200, 0.16);
+            color: #00d4c8;
+        }
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_submenus {
+        border-left-color: #2b3647;
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_sub_link {
+        color: #cbd5e1;
+
+        &:hover,
+        &:focus-visible {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        &.is-active {
+            background: #00d4c8;
+            color: #080d18;
+        }
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_app_tile {
+        background: #18212f;
+        color: #cbd5e1;
+
+        &.is-active {
+            background: rgba(0, 212, 200, 0.16);
+            border-color: rgba(0, 212, 200, 0.45);
+            color: #00d4c8;
+        }
+    }
+
+    body.kr_sp_theme_dark .kr_sp_drawer_app_icon {
+        background: #0f172a;
+        border-color: #2b3647;
+    }
 }

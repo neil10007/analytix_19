@@ -38,6 +38,9 @@ patch(FormRenderer.prototype, {
     },
 
     getChatterContainerStyle() {
+        if (typeof window !== "undefined" && window.innerWidth <= 991) {
+            return "";
+        }
         const width = this.chatterState.collapsed
             ? CHATTER_COLLAPSED_WIDTH
             : this.chatterState.width || CHATTER_DEFAULT_WIDTH;

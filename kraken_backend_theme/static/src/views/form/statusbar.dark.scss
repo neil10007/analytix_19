@@ -27,6 +27,21 @@
     color: #080d18;
 }
 
-.o_field_statusbar > .o_statusbar_status .o_arrow_button:disabled:not(.o_arrow_button_current) {
+.o_field_statusbar > .o_statusbar_status .o_arrow_button:disabled:not(.o_arrow_button_current):not(.dropdown-toggle) {
     color: #64748b;
+}
+
+.o_field_statusbar > .o_statusbar_status .o_arrow_button.dropdown-toggle {
+    clip-path: none !important;
+    border-radius: 10px !important;
+    margin-left: 0 !important;
+    padding: 7px 14px !important;
+    background-color: #00d4c8 !important;
+    color: #080d18 !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+}
+
+.o_field_statusbar > .o_statusbar_status .o_arrow_button.dropdown-toggle::before {
+    display: none !important;
 }

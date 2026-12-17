@@ -57,3 +57,24 @@
     background: #00d4c8;
     color: #080d18;
 }
+
+@media (max-width: 768px) {
+    .o_graph_view .o_graph_renderer > .d-flex.d-print-none {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        padding: 8px !important;
+    }
+
+    .o_graph_view .o_graph_renderer .btn {
+        min-height: 34px;
+        font-size: 12px;
+        padding-inline: 10px;
+    }
+
+    .o_graph_view .o_graph_renderer .o_graph_button {
+        width: 34px;
+        min-width: 34px;
+        max-width: 34px;
+        flex: 0 0 34px;
+    }
+}

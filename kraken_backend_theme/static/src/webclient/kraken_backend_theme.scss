@@ -461,25 +461,34 @@ body:not(.kr_sp_theme_dark) {
     .o_web_client .o_searchview {
         min-height: 38px;
         padding-inline: 10px;
-        border-radius: 60px 0 0 60px;
+        border-radius: 18px;
         background: rgba(255, 255, 255, 0.92);
         border: 1px solid #d6dee8;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
         transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
     }
 
+    .o_web_client .o_cp_searchview .o_searchview.kr_searchview_with_menu {
+        border-radius: 0 18px 18px 0 !important;
+        border-left: 0 !important;
+        padding-left: 4px;
+    }
+
+    .o_web_client .o_cp_searchview:hover .o_searchview,
     .o_web_client .o_searchview:hover {
         border-color: #c2cfdb;
         background: #ffffff;
     }
 
+    .o_web_client .o_cp_searchview:focus-within .o_searchview,
     .o_web_client .o_searchview:focus-within {
         border-color: #9fb6d4;
         background: #ffffff;
         box-shadow: none;
     }
 
-    .o_web_client .o_searchview .o_searchview_icon {
+    .o_web_client .o_searchview .o_searchview_icon,
+    .o_web_client .o_cp_searchview .kr_cp_search_menu_btn .o_searchview_icon {
         color: #000000;
     }
 
@@ -558,15 +567,37 @@ body:not(.kr_sp_theme_dark) {
         color: #0f172a !important;
     }
 
-    .o_web_client .o_searchview + .o_searchview_dropdown_toggler,
-    .o_web_client .o_control_panel .o_searchview_dropdown_toggler {
+    .o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn,
+    .o_web_client .o_control_panel .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         min-height: 38px;
-        border-radius: 0 18px 18px 0;
-        border: 1px solid #d6dee8;
-        border-left: 0;
-        background: rgba(248, 250, 252, 0.96);
-        color: #000000;
-        box-shadow: none;
+        padding: 0 8px 0 12px !important;
+        border-radius: 18px 0 0 18px !important;
+        border: 1px solid #d6dee8 !important;
+        border-right: 0 !important;
+        background: rgba(255, 255, 255, 0.92) !important;
+        color: #000000 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+        cursor: pointer;
+        transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .o_web_client .o_cp_searchview:hover .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+        border-color: #c2cfdb !important;
+        background: #ffffff !important;
+    }
+
+    .o_web_client .o_cp_searchview:focus-within .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+        border-color: #9fb6d4 !important;
+        background: #ffffff !important;
+    }
+
+    .o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn:hover,
+    .o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn:focus {
+        color: var(--kr-color-primary, #0f1729) !important;
+        box-shadow: none !important;
     }
 
     .o_web_client .o_cp_searchview {
@@ -574,33 +605,6 @@ body:not(.kr_sp_theme_dark) {
         gap: 0;
     }
 
-    .o_web_client .o_cp_searchview .kr_cp_search_menu_anchor {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 0;
-        background: transparent;
-    }
-
-    .o_web_client .o_cp_searchview .kr_cp_search_menu_anchor .o_searchview_dropdown_toggler {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 6px 10px;
-        border: 0 !important;
-        border-radius: 6px;
-        background: transparent !important;
-        color: #4b5563 !important;
-        box-shadow: none !important;
-    }
-
-    .o_web_client .o_cp_searchview .kr_cp_search_menu_anchor .o_searchview_dropdown_toggler:hover {
-        background: rgba(0, 0, 0, 0.05) !important;
-        color: #111827 !important;
-    }
-
-    .o_web_client .o_searchview:focus-within + .o_searchview_dropdown_toggler,
     .o_web_client .o_control_panel .o_searchview_dropdown_toggler:focus,
     .o_web_client .o_control_panel .o_searchview_dropdown_toggler:focus-visible {
         box-shadow: none;
@@ -827,19 +831,440 @@ body:not(.kr_sp_theme_dark) {
         .o_web_client .o_navbar {
             margin: 6px 8px 0;
         }
+    }
+}
 
+/* Shared responsive layout rules (Light & Dark modes) */
+:is(body:not(.kr_sp_theme_dark), body.kr_sp_theme_dark) {
+    @media (max-width: 1024px) {
+        &.o_web_client,
+        .o_web_client {
+            --kr-shell-gutter: 8px;
+            --kr-view-stack-gap: 8px;
+        }
+
+        &.o_web_client > .o_action_manager > .o_action > .o_content,
+        .o_web_client > .o_action_manager > .o_action > .o_content {
+            margin: 0 8px 10px;
+            border-radius: 14px;
+            max-width: calc(100% - 16px);
+        }
+
+        &.o_web_client .o_control_panel,
         .o_web_client .o_control_panel {
-            padding-inline: 12px;
+            min-height: auto;
+            margin: 0 8px 8px;
+            padding: 8px 10px !important;
+            border-radius: 14px;
+            gap: 6px !important;
         }
 
+        &.o_web_client .o_control_panel .o_control_panel_main,
         .o_web_client .o_control_panel .o_control_panel_main {
-            align-items: stretch !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 6px 8px !important;
+            min-height: 34px;
         }
 
-        .o_web_client .o_control_panel .o_control_panel_actions,
+        &.o_web_client .o_control_panel .o_control_panel_breadcrumbs,
+        .o_web_client .o_control_panel .o_control_panel_breadcrumbs {
+            order: 0;
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
+            max-width: 100%;
+            min-height: 32px;
+            flex-wrap: nowrap;
+            gap: 6px;
+            overflow: hidden;
+        }
+
+        &.o_web_client .o_control_panel .o_control_panel_main_buttons,
+        .o_web_client .o_control_panel .o_control_panel_main_buttons {
+            flex-wrap: nowrap;
+            flex-shrink: 0;
+            gap: 5px;
+        }
+
+        &.o_web_client .o_control_panel .o_control_panel_navigation,
         .o_web_client .o_control_panel .o_control_panel_navigation {
+            order: 1;
+            flex: 0 0 auto;
+            width: auto;
+            justify-content: flex-end !important;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 6px;
+        }
+
+        &.o_web_client .o_control_panel .o_control_panel_actions,
+        .o_web_client .o_control_panel .o_control_panel_actions {
+            order: 2;
+            flex: 1 1 100%;
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             justify-content: flex-start !important;
+        }
+
+        /* On form views, keep the compact mobile [⚡] button box inline instead of a tall separate row */
+        &.o_web_client .o_control_panel .o_control_panel_actions:has(.o-form-buttonbox):not(:has(.o_cp_searchview)),
+        .o_web_client .o_control_panel .o_control_panel_actions:has(.o-form-buttonbox):not(:has(.o_cp_searchview)) {
+            order: 1;
+            flex: 0 0 auto;
+            width: auto !important;
+            max-width: none;
+        }
+
+        &.o_web_client .o_control_panel .o-form-buttonbox,
+        .o_web_client .o_control_panel .o-form-buttonbox {
+            display: inline-flex !important;
+            align-items: center;
+            width: auto !important;
+            margin: 0 !important;
+            gap: 4px;
+        }
+
+        &.o_web_client .o_control_panel .o-form-buttonbox .oe_stat_button,
+        .o_web_client .o_control_panel .o-form-buttonbox .oe_stat_button {
+            width: auto !important;
+            min-width: auto !important;
+            min-height: 32px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        &.o_web_client .o_control_panel .o_cp_searchview,
+        .o_web_client .o_control_panel .o_cp_searchview {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        &.o_web_client .o_control_panel .o_searchview,
+        .o_web_client .o_control_panel .o_searchview {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        &.o_web_client .o_form_view .o_form_renderer,
+        .o_web_client .o_form_view .o_form_renderer {
+            margin-left: 0;
+            margin-right: 0;
+        }
+    }
+
+    @media (max-width: 768px) {
+        &.o_web_client .o_control_panel,
+        .o_web_client .o_control_panel {
+            margin: 0 6px 6px;
+            padding: 6px 8px !important;
+            border-radius: 12px;
+            box-shadow: none !important;
+        }
+
+        &.o_web_client > .o_action_manager > .o_action > .o_content,
+        .o_web_client > .o_action_manager > .o_action > .o_content {
+            margin: 0 6px 8px;
+            max-width: calc(100% - 12px);
+            border-radius: 12px;
+        }
+
+        &.o_web_client .o_control_panel :is(
+            .o_control_panel_main_buttons .btn,
+            .o_control_panel_actions .btn,
+            .o_control_panel_navigation .btn,
+            .o_cp_action_menus .btn,
+            .o_cp_switch_buttons .btn
+        ),
+        .o_web_client .o_control_panel :is(
+            .o_control_panel_main_buttons .btn,
+            .o_control_panel_actions .btn,
+            .o_control_panel_navigation .btn,
+            .o_cp_action_menus .btn,
+            .o_cp_switch_buttons .btn
+        ) {
+            min-height: 32px;
+            padding-inline: 10px;
+            font-size: 12px;
+            border-radius: 10px;
+        }
+
+        &.o_web_client .o_control_panel .o_cp_pager,
+        .o_web_client .o_control_panel .o_cp_pager {
+            min-height: 32px;
+            padding: 0 2px 0 8px;
+            font-size: 12px;
+        }
+
+        &.o_web_client .o_control_panel .o_searchview,
+        &.o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn,
+        .o_web_client .o_control_panel .o_searchview,
+        .o_web_client .o_cp_searchview .o_searchview_dropdown_toggler.kr_cp_search_menu_btn {
+            min-height: 38px;
+        }
+
+        &.o_web_client .o_searchview .o_searchview_input,
+        .o_web_client .o_searchview .o_searchview_input {
+            font-size: 16px;
+        }
+
+        &.o_web_client .o_control_panel .o_cp_switch_buttons,
+        .o_web_client .o_control_panel .o_cp_switch_buttons {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_search_bar_menu,
+        .o_web_client .o_search_bar_menu {
+            flex-direction: column !important;
+            width: calc(100vw - 16px) !important;
+            max-width: calc(100vw - 16px) !important;
+            max-height: 72dvh !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 16px !important;
+        }
+
+        &.o_web_client .o_search_bar_menu .o_dropdown_container,
+        .o_web_client .o_search_bar_menu .o_dropdown_container {
+            width: 100% !important;
+            border-right: 0 !important;
+            border-left: 0 !important;
+            padding-inline: 8px !important;
+            margin-bottom: 6px;
+        }
+
+        &.o_web_client .o_search_bar_menu .o_dropdown_container + .o_dropdown_container,
+        .o_web_client .o_search_bar_menu .o_dropdown_container + .o_dropdown_container {
+            border-top: 1px solid rgba(148, 163, 184, 0.25) !important;
+            padding-top: 10px !important;
+        }
+
+        &.o_web_client .o_search_bar_menu .dropdown-item,
+        &.o_web_client .o_search_bar_menu .o-dropdown-item,
+        .o_web_client .o_search_bar_menu .dropdown-item,
+        .o_web_client .o_search_bar_menu .o-dropdown-item {
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Stack Search Panel (category sidebar) above main renderer on phones */
+        &.o_web_client > .o_action_manager > .o_action > .o_content.o_component_with_search_panel,
+        .o_web_client > .o_action_manager > .o_action > .o_content.o_component_with_search_panel {
+            flex-direction: column !important;
+            gap: 8px;
+        }
+
+        &.o_web_client .o_search_panel,
+        &.o_web_client .o-search-panel,
+        .o_web_client .o_search_panel,
+        .o_web_client .o-search-panel {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            flex: 0 0 auto !important;
+            max-height: 190px;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 8px 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_list_view .o_list_renderer,
+        &.o_web_client .o_form_view .o_field_one2many .o_list_renderer,
+        .o_web_client .o_list_view .o_list_renderer,
+        .o_web_client .o_form_view .o_field_one2many .o_list_renderer {
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 14px;
+        }
+
+        /* Responsive Kanban (grouped swipe columns + ungrouped cards) */
+        &.o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_grouped,
+        .o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_grouped {
+            gap: 10px;
+            padding: 6px;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_grouped .o_kanban_group,
+        .o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_grouped .o_kanban_group {
+            width: 84vw;
+            min-width: 280px;
+            max-width: 340px;
+            scroll-snap-align: start;
+        }
+
+        &.o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_ungrouped,
+        .o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_ungrouped {
+            padding: 6px;
+            gap: 8px;
+        }
+
+        &.o_web_client .o_kanban_view .o_kanban_record,
+        .o_web_client .o_kanban_view .o_kanban_record {
+            border-radius: 14px;
+        }
+
+        /* Responsive Pivot, Calendar & Activity views */
+        &.o_web_client .o_pivot_view .o_pivot_buttons,
+        .o_web_client .o_pivot_view .o_pivot_buttons {
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px;
+        }
+
+        &.o_web_client .o_pivot_view .o_pivot,
+        .o_web_client .o_pivot_view .o_pivot {
+            padding: 6px;
+            border-radius: 14px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_pivot_view .o_pivot th,
+        &.o_web_client .o_pivot_view .o_pivot td,
+        .o_web_client .o_pivot_view .o_pivot th,
+        .o_web_client .o_pivot_view .o_pivot td {
+            font-size: 12px;
+            padding: 6px 8px;
+        }
+
+        &.o_web_client .o_calendar_view .o_calendar_container,
+        .o_web_client .o_calendar_view .o_calendar_container {
+            flex-direction: column !important;
+        }
+
+        &.o_web_client .o_calendar_view .o_calendar_sidebar_container,
+        .o_web_client .o_calendar_view .o_calendar_sidebar_container {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        &.o_web_client .o_calendar_view .fc .fc-toolbar,
+        .o_web_client .o_calendar_view .fc .fc-toolbar {
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        &.o_web_client .o_activity_view,
+        .o_web_client .o_activity_view {
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_base_settings_view .o_setting_container,
+        .o_web_client .o_base_settings_view .o_setting_container {
+            flex-direction: column;
+        }
+
+        &.o_web_client .o_base_settings_view .o_setting_container .settings_tab,
+        .o_web_client .o_base_settings_view .o_setting_container .settings_tab {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            flex: 0 0 auto !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            padding: 6px 8px !important;
+            gap: 6px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        &.o_web_client .o_base_settings_view .o_setting_container .settings_tab .tab,
+        .o_web_client .o_base_settings_view .o_setting_container .settings_tab .tab {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            padding: 8px 12px;
+            min-height: 38px;
+        }
+
+        .modal-dialog,
+        .o_dialog .modal-dialog {
+            margin: 8px auto;
+            width: calc(100vw - 16px);
+            max-width: calc(100vw - 16px);
+        }
+
+        .modal-dialog .modal-content,
+        .o_dialog .modal-content {
+            max-height: calc(100dvh - 16px);
+            border-radius: 16px !important;
+        }
+
+        .modal-dialog .modal-body,
+        .o_dialog .modal-body {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .modal-dialog .modal-footer,
+        .o_dialog .modal-footer {
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 10px 12px;
+        }
+
+        .modal-dialog .modal-footer .btn,
+        .o_dialog .modal-footer .btn {
+            min-height: 38px;
+        }
+
+        /* Mobile Command Palette (Ctrl+K) */
+        main.modal-body:has(.o_command_palette_search) .o_command_palette_search input {
+            font-size: 16px !important;
+        }
+
+        main.modal-body:has(.o_command_palette_search) .o_command_default,
+        main.modal-body:has(.o_command_palette_search) .o_command_hotkey {
+            min-height: 44px;
+            padding: 10px 12px !important;
+        }
+
+        .o-dropdown--menu,
+        .dropdown-menu {
+            max-width: calc(100vw - 16px);
+        }
+    }
+
+    @media (max-width: 576px) {
+        &.o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_ungrouped .o_kanban_record,
+        .o_web_client .o_kanban_view .o_kanban_renderer.o_kanban_ungrouped .o_kanban_record {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-inline: 0 !important;
+        }
+
+        main.modal-body:has(.o_command_palette_search) .o_command kbd {
+            display: none !important;
+        }
+    }
+
+    @media (max-width: 480px) {
+        &.o_web_client > .o_action_manager > .o_action > .o_content,
+        .o_web_client > .o_action_manager > .o_action > .o_content {
+            margin: 0 6px 8px;
+            max-width: calc(100% - 12px);
+        }
+
+        &.o_web_client .o_control_panel,
+        .o_web_client .o_control_panel {
+            margin: 0 6px 6px;
+            padding: 6px 8px !important;
         }
     }
 }

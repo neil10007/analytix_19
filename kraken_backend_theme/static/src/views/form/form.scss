@@ -300,11 +300,196 @@
 
 @media (max-width: 991.98px) {
     .o_form_view .o_form_sheet_bg {
-        padding: 16px;
+        padding: 12px;
     }
 
     .o_form_view .o_form_sheet {
-        padding: 24px;
+        padding: 20px 16px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .o_form_view .o_form_sheet_bg {
+        padding: 8px;
+        --formView-sheetBg-padding-x: 8px;
+    }
+
+    .o_form_view .o_form_sheet {
+        --formView-sheet-padding-x: 14px;
+        padding: 14px 14px 76px;
+        border-radius: 12px;
+        overflow-x: clip;
+    }
+
+    .o_form_view .oe_title {
+        max-width: 100%;
+        word-break: break-word;
+    }
+
+    .o_form_view .oe_title > h1,
+    .o_form_view .oe_title > h1 .o_input {
+        font-size: 20px;
+        line-height: 1.25;
+    }
+
+    .o_form_view .oe_avatar img,
+    .o_form_view .oe_avatar .img {
+        width: 72px;
+        height: 72px;
+    }
+
+    .o_form_view .o_form_statusbar {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px !important;
+    }
+
+    .o_form_view .o_form_statusbar .o_statusbar_buttons {
+        flex-wrap: wrap;
+        gap: 6px;
+        width: auto;
+        flex: 1 1 auto;
+    }
+
+    .o_form_view .o_form_statusbar .o_statusbar_buttons .btn {
+        min-height: 34px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+    }
+
+    .o_form_view .o_form_statusbar .o_statusbar_status {
+        order: 2;
+        flex: 0 0 auto;
+        width: auto;
+        max-width: 100%;
+        margin-top: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start;
+    }
+
+    .o_form_view .o_form_sheet .o-form-buttonbox,
+    .o_form_view .o_form_sheet .oe_button_box {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: 6px;
+        width: 100%;
+        float: none !important;
+        margin-bottom: 12px;
+    }
+
+    .o_form_view .o_form_sheet .o-form-buttonbox .oe_stat_button,
+    .o_form_view .o_form_sheet .oe_button_box .oe_stat_button {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: 7px 10px;
+        min-height: 44px;
+    }
+
+    .o_form_view .oe_stat_button .o_stat_value {
+        font-size: 14px;
+    }
+
+    .o_form_view .oe_stat_button .o_stat_text {
+        font-size: 10px;
+    }
+
+    .o_form_view .o_group,
+    .o_form_view .o_inner_group {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .o_form_view .o_inner_group {
+        row-gap: 8px;
+        column-gap: 12px;
+        align-items: baseline;
+    }
+
+    .o_form_view .o_form_sheet .o_input,
+    .o_form_view .o_form_sheet input:not([type="checkbox"]):not([type="radio"]),
+    .o_form_view .o_form_sheet select,
+    .o_form_view .o_form_sheet textarea {
+        font-size: 14px;
+        min-height: 30px;
+        padding-left: 0;
+        padding-right: 4px;
+        line-height: 1.4;
+    }
+
+    .o_form_view input[type="checkbox"],
+    .o_form_view input[type="radio"] {
+        width: 18px;
+        height: 18px;
+    }
+
+    .o_form_view .o_notebook {
+        --Notebook-margin-x: 0;
+        --Notebook-padding-x: 0;
+    }
+
+    .o_form_view .o_notebook .o_notebook_headers {
+        margin-inline: 0 !important;
+        padding-inline: 0 !important;
+        scrollbar-width: none !important;
+
+        &::-webkit-scrollbar {
+            display: none !important;
+        }
+    }
+
+    .o_form_view .o_notebook > .o_notebook_headers .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 16px;
+        margin-inline: 0 !important;
+        padding-inline: 2px 16px !important;
+
+        &::-webkit-scrollbar {
+            display: none !important;
+        }
+    }
+
+    .o_form_view .o_notebook > .o_notebook_headers .nav-tabs .nav-link {
+        white-space: nowrap;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 2px;
+    }
+
+    .o_form_view .o_field_one2many .o_list_renderer .o_list_table th,
+    .o_form_view .o_field_one2many .o_list_renderer .o_list_table td {
+        padding: 8px 6px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .o_form_view .o_form_sheet_bg {
+        padding: 6px;
+        --formView-sheetBg-padding-x: 6px;
+    }
+
+    .o_form_view .o_form_sheet {
+        --formView-sheet-padding-x: 12px;
+        padding: 12px 12px 76px;
+        border-radius: 12px;
+    }
+
+    .o_form_view .o_form_sheet .o-form-buttonbox,
+    .o_form_view .o_form_sheet .oe_button_box {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .o_form_view .o_inner_group {
+        row-gap: 4px;
     }
 }
 
@@ -343,8 +528,8 @@ body:not(.kr_sp_theme_dark) .o_dialog .modal-body {
         font-size: 13px !important;
     }
 
-    /* Standard inputs, datepickers, selections in wizard modals */
-    :is(.o_input, input:not([type="checkbox"]):not([type="radio"]), select, textarea, .form-control, .form-select, .o_datepicker_input) {
+    /* Standard inputs, datepickers, selections in wizard modals (exclude MonetaryField overlay span) */
+    :is(.o_input:not(span.position-absolute), input:not([type="checkbox"]):not([type="radio"]), select, textarea, .form-control, .form-select, .o_datepicker_input) {
         background-color: #ffffff !important;
         border: 1px solid #cbd5e1 !important;
         color: #0f172a !important;
@@ -425,7 +610,6 @@ body:not(.kr_sp_theme_dark) .o_dialog .modal-body {
     }
 
     .o_field_monetary input,
-    .o_field_monetary .o_input,
     .o_field_monetary input.o_input,
     .o_field_monetary .oe_currency_value,
     .o_field_monetary .o_currency_value {
@@ -451,10 +635,9 @@ body:not(.kr_sp_theme_dark) .o_dialog .modal-body {
         }
     }
 
-    /* Currency symbol badge (SAR / USD etc.) */
+    /* Currency symbol badge (SAR / USD etc.) — never style MonetaryField overlay/spacer spans */
     .o_field_monetary .input-group-text,
     .o_field_monetary .o_monetary_currency,
-    .o_field_monetary > span,
     .o_field_monetary .o_currency_symbol {
         background-color: #f1f5f9 !important;
         color: #334155 !important;

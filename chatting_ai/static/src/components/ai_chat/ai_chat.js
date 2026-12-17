@@ -5,10 +5,40 @@ import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
 
-function formatMarkdown(rawText) {
+function formatMarkdown(rawText, isStreaming = false) {
     if (!rawText) return "";
 
-    let lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    let text = rawText.replace(/\r\n/g, '\n');
+
+    if (isStreaming) {
+        // 1. Replace incomplete Markdown link at the end: [Label](partial_url...
+        //    so raw URL-encoded query strings (e.g. action:open_view?domain=%5B...) never flash in the UI.
+        text = text.replace(/\[([^\]]+)\]\(([^)\n]*)$/, (match, label, partialUrl) => {
+            const cleanLabel = label.replace(/\*/g, '').trim();
+            if (!cleanLabel) return '';
+            if (partialUrl.startsWith('ask:') || partialUrl.startsWith('action:ask:')) {
+                return `**${cleanLabel}**`;
+            }
+            return `<span class="btn btn-sm ai_btn_open_view ai_action_link my-1 me-1 d-inline-flex align-items-center opacity-75"><i class="fa fa-spinner fa-spin me-1"></i>${cleanLabel}</span>`;
+        });
+
+        // 2. Replace incomplete link immediately after "](" with nothing yet
+        text = text.replace(/\[([^\]]+)\]\($/, (match, label) => {
+            const cleanLabel = label.replace(/\*/g, '').trim();
+            return cleanLabel ? `**${cleanLabel}**` : '';
+        });
+
+        // 3. Hide trailing partial table separator line like "|---|---" while streaming
+        text = text.replace(/\n\|[\s\-:|]*$/, '');
+
+        // 4. Avoid flickering raw "**" at the very end while streaming bold text
+        const boldMatches = text.match(/\*\*/g);
+        if (boldMatches && boldMatches.length % 2 === 1) {
+            text = text + '**';
+        }
+    }
+
+    let lines = text.split('\n');
     let inTable = false;
     let tableLines = [];
     let processedLines = [];
@@ -110,7 +140,7 @@ function formatMarkdown(rawText) {
     parsed = parsed.replace(/`([^`]+)`/g, '<code class="ai_inline_code">$1</code>');
 
     // Links and Interactive Entity Tags: [Label](url)
-    parsed = parsed.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+    parsed = parsed.replace(/\[([^\]]+)\]\(([^)\n]+)\)/g, (match, label, url) => {
         const cleanUrl = url.trim();
         const cleanLabel = label.replace(/<\/?strong>/g, '');
         
@@ -121,8 +151,19 @@ function formatMarkdown(rawText) {
         }
 
         const isPdf = cleanUrl.includes('/report/pdf');
-        const icon = isPdf ? 'fa-file-pdf-o' : 'fa-external-link';
-        const btnClass = isPdf ? 'ai_btn_pdf' : 'ai_btn_action';
+        const isOpenView = cleanUrl.startsWith('action:open_view') || cleanUrl.startsWith('action:open_list') || (cleanUrl.includes('/web#') && !cleanUrl.includes('id='));
+        let icon = 'fa-external-link';
+        let btnClass = 'ai_btn_action';
+        if (isPdf) {
+            icon = 'fa-file-pdf-o';
+            btnClass = 'ai_btn_pdf';
+        } else if (isOpenView) {
+            icon = 'fa-folder-open-o';
+            btnClass = 'ai_btn_open_view';
+        } else if (cleanUrl.includes('id=') || cleanUrl.includes('model=')) {
+            icon = 'fa-eye';
+            btnClass = 'ai_btn_view_doc';
+        }
         return `<a href="${cleanUrl}" class="btn btn-sm ${btnClass} ai_action_link text-decoration-none my-1 me-1 d-inline-flex align-items-center"><i class="fa ${icon} me-1"></i>${cleanLabel}</a>`;
     });
 
@@ -162,11 +203,13 @@ export class AiChatWidget extends Component {
     setup() {
         this.actionService = useService("action");
         this.chatBodyRef = useRef("chatBody");
+        this.abortController = null;
         this.state = useState({
             isOpen: false,
             messages: [],
             inputValue: "",
-            isLoading: false
+            isLoading: false,
+            loadingStatus: "Analyzing accounting data...",
         });
 
         onPatched(() => {
@@ -182,7 +225,25 @@ export class AiChatWidget extends Component {
     }
 
     clearChat() {
+        this.stopStreaming();
         this.state.messages = [];
+    }
+
+    stopStreaming() {
+        if (this.abortController) {
+            this.abortController.abort();
+            this.abortController = null;
+        }
+        for (const msg of this.state.messages) {
+            if (msg.isStreaming) {
+                msg.isStreaming = false;
+            }
+        }
+        this.state.isLoading = false;
+    }
+
+    get hasActiveStreamBubble() {
+        return this.state.messages.some((m) => m.isStreaming && m.content);
     }
 
     scrollToBottom() {
@@ -237,6 +298,13 @@ export class AiChatWidget extends Component {
         document.body.removeChild(textarea);
     }
 
+    openAction(action) {
+        if (!action) return;
+        // Always open in a dialog/new window to avoid navigating away from the chatbot
+        const act = Object.assign({}, action, { target: 'new' });
+        this.actionService.doAction(act);
+    }
+
     onChatClick(ev) {
         const link = ev.target.closest("a");
         if (!link) return;
@@ -253,29 +321,6 @@ export class AiChatWidget extends Component {
             return;
         }
 
-        // Check if it's an Odoo form view link like /web#id=123&model=account.move&view_type=form
-        if (href.includes("/web#") || href.includes("model=")) {
-            ev.preventDefault();
-            ev.stopPropagation();
-
-            const modelMatch = href.match(/model=([^&]+)/);
-            const idMatch = href.match(/id=([^&]+)/);
-
-            if (modelMatch && idMatch) {
-                const model = modelMatch[1];
-                const resId = parseInt(idMatch[1]);
-
-                this.actionService.doAction({
-                    type: 'ir.actions.act_window',
-                    res_model: model,
-                    res_id: resId,
-                    views: [[false, 'form']],
-                    target: 'current',
-                });
-                return;
-            }
-        }
-
         // Check if it's a PDF report link like /report/pdf/...
         if (href.includes("/report/pdf/")) {
             ev.preventDefault();
@@ -283,54 +328,307 @@ export class AiChatWidget extends Component {
             window.open(href, '_blank');
             return;
         }
+
+        // Check if it's an action:open_view or action:open_list link
+        if (href.startsWith("action:open_view") || href.startsWith("action:open_list")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const queryStr = href.includes('?') ? href.split('?')[1] : '';
+            const params = new URLSearchParams(queryStr);
+            const model = params.get('model') || 'account.move';
+            const name = params.get('name') || '';
+            const viewMode = params.get('view_mode') || 'list,form';
+            const resId = params.get('res_id') || params.get('id');
+            const domainStr = params.get('domain');
+
+            if (resId) {
+                this.actionService.doAction({
+                    type: 'ir.actions.act_window',
+                    res_model: model,
+                    res_id: parseInt(resId),
+                    views: [[false, 'form']],
+                    view_mode: 'form',
+                    target: 'new',
+                });
+                return;
+            }
+
+            let domain = [];
+            if (domainStr) {
+                try {
+                    domain = JSON.parse(decodeURIComponent(domainStr));
+                } catch (e) {
+                    domain = [];
+                }
+            }
+
+            const views = viewMode.includes('kanban')
+                ? [[false, 'kanban'], [false, 'list'], [false, 'form']]
+                : [[false, 'list'], [false, 'form']];
+
+            this.actionService.doAction({
+                type: 'ir.actions.act_window',
+                name: name ? decodeURIComponent(name) : model.replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                res_model: model,
+                views: views,
+                view_mode: viewMode,
+                domain: domain,
+                target: 'current',
+            });
+            return;
+        }
+
+        // Check if it's an Odoo link like /web#id=123&model=account.move or /web#action=...
+        if (href.includes("/web#") || href.includes("model=")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+
+            const hashPart = href.includes("#") ? href.split("#")[1] : href;
+            const params = new URLSearchParams(hashPart);
+            const actionXmlId = params.get("action");
+            const model = params.get("model");
+            const resId = params.get("id");
+            const viewType = params.get("view_type") || params.get("view_mode");
+            const domainStr = params.get("domain");
+
+            if (actionXmlId && !model && !resId) {
+                this.actionService.doAction(actionXmlId);
+                return;
+            }
+
+            if (model && resId) {
+                this.actionService.doAction({
+                    type: 'ir.actions.act_window',
+                    res_model: model,
+                    res_id: parseInt(resId),
+                    views: [[false, 'form']],
+                    view_mode: 'form',
+                    target: 'new',
+                });
+                return;
+            }
+
+            if (model) {
+                let domain = [];
+                if (domainStr) {
+                    try {
+                        domain = JSON.parse(decodeURIComponent(domainStr));
+                    } catch (e) {
+                        domain = [];
+                    }
+                }
+
+                const isKanban = ['product.template', 'res.partner'].includes(model) || (viewType && viewType.includes('kanban'));
+                const viewMode = viewType || (isKanban ? 'kanban,list,form' : 'list,form');
+                const views = viewMode.includes('kanban')
+                    ? [[false, 'kanban'], [false, 'list'], [false, 'form']]
+                    : [[false, 'list'], [false, 'form']];
+
+                this.actionService.doAction({
+                    type: 'ir.actions.act_window',
+                    name: model.replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    res_model: model,
+                    views: views,
+                    view_mode: viewMode,
+                    domain: domain,
+                    target: 'current',
+                });
+                return;
+            }
+        }
     }
 
     async sendMessage() {
         const text = this.state.inputValue.trim();
-        if (text) {
-            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            this.state.messages.push({ role: 'user', content: text, time: timeStr });
-            this.state.inputValue = "";
-            this.state.isLoading = true;
-            this.scrollToBottom();
-            
-            try {
-                // Pass the history up to the current message
-                const history = this.state.messages.slice(0, -1);
-                
-                const response = await rpc("/chatting_ai/ask", {
-                    message: text,
-                    history: history
-                });
-                
-                const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                if (response.error) {
-                    this.state.messages.push({ role: 'assistant', content: `Error: ${response.error}`, time: replyTime });
-                } else if (response.reply) {
-                    const html = formatMarkdown(response.reply);
-                    this.state.messages.push({ 
-                        role: 'assistant', 
-                        content: response.reply, 
-                        htmlContent: markup(html),
-                        time: replyTime,
-                        copied: false
-                    });
+        if (!text || this.state.isLoading) {
+            return;
+        }
 
-                    // Automatically open document/window if action returned
-                    if (response.action) {
-                        this.actionService.doAction(response.action);
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const history = this.state.messages
+            .filter((m) => m.content)
+            .map((m) => ({ role: m.role, content: m.content }));
+
+        this.state.messages.push({ role: 'user', content: text, time: timeStr });
+        this.state.inputValue = "";
+        this.state.isLoading = true;
+        this.state.loadingStatus = "Analyzing accounting data...";
+        this.scrollToBottom();
+
+        this.abortController = new AbortController();
+        let assistantMsg = null;
+
+        const ensureAssistantMsg = () => {
+            if (!assistantMsg) {
+                const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                this.state.messages.push({
+                    role: 'assistant',
+                    content: '',
+                    htmlContent: markup(''),
+                    time: replyTime,
+                    copied: false,
+                    action: null,
+                    isStreaming: true,
+                });
+                assistantMsg = this.state.messages[this.state.messages.length - 1];
+            }
+            return assistantMsg;
+        };
+
+        const handleSseEvent = (evt) => {
+            if (!evt || !evt.type) return;
+
+            if (evt.type === 'status') {
+                this.state.loadingStatus = evt.text || "Analyzing accounting data...";
+                return;
+            }
+
+            if (evt.type === 'reset') {
+                if (assistantMsg) {
+                    assistantMsg.content = '';
+                    assistantMsg.htmlContent = markup('');
+                }
+                return;
+            }
+
+            if (evt.type === 'token') {
+                const chunk = evt.content || '';
+                if (!chunk) return;
+                const msg = ensureAssistantMsg();
+                msg.content += chunk;
+                msg.htmlContent = markup(formatMarkdown(msg.content, true));
+                return;
+            }
+
+            if (evt.type === 'done') {
+                const msg = ensureAssistantMsg();
+                const finalReply = evt.reply || msg.content;
+                msg.content = finalReply;
+                msg.htmlContent = markup(formatMarkdown(finalReply, false));
+                msg.action = evt.action || null;
+                msg.isStreaming = false;
+
+                if (msg.action) {
+                    setTimeout(() => this.openAction(msg.action), 300);
+                }
+                return;
+            }
+
+            if (evt.type === 'error') {
+                const msg = ensureAssistantMsg();
+                msg.content = `Error: ${evt.error || 'An error occurred.'}`;
+                msg.htmlContent = markup(formatMarkdown(msg.content));
+                msg.isStreaming = false;
+            }
+        };
+
+        try {
+            const response = await fetch("/chatting_ai/ask_stream", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    message: text,
+                    history: history,
+                }),
+                signal: this.abortController.signal,
+            });
+
+            if (!response.ok || !response.body) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const frames = buffer.split("\n\n");
+                buffer = frames.pop() || "";
+
+                for (const frame of frames) {
+                    const lines = frame.split("\n");
+                    for (const line of lines) {
+                        if (line.startsWith("data:")) {
+                            const jsonStr = line.slice(5).trim();
+                            if (!jsonStr) continue;
+                            try {
+                                const evt = JSON.parse(jsonStr);
+                                handleSseEvent(evt);
+                            } catch (parseErr) {
+                                console.warn("SSE parse warning:", parseErr);
+                            }
+                        }
                     }
                 }
-            } catch (error) {
-                this.state.messages.push({ 
-                    role: 'assistant', 
-                    content: "An error occurred while connecting to the server.",
-                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                });
-            } finally {
-                this.state.isLoading = false;
-                setTimeout(() => this.scrollToBottom(), 50);
             }
+
+            // Flush any trailing buffered frame
+            if (buffer.trim()) {
+                for (const line of buffer.split("\n")) {
+                    if (line.startsWith("data:")) {
+                        const jsonStr = line.slice(5).trim();
+                        if (jsonStr) {
+                            try {
+                                handleSseEvent(JSON.parse(jsonStr));
+                            } catch (_e) {
+                                // ignore incomplete trailing frame
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (assistantMsg && assistantMsg.isStreaming) {
+                assistantMsg.isStreaming = false;
+            }
+        } catch (error) {
+            if (error && error.name === "AbortError") {
+                if (assistantMsg) {
+                    assistantMsg.isStreaming = false;
+                }
+            } else {
+                console.error("AI Stream error, falling back to /chatting_ai/ask:", error);
+                // Fallback to non-streaming RPC if streaming endpoint fails before any output
+                if (!assistantMsg || !assistantMsg.content) {
+                    try {
+                        const fallbackRes = await rpc("/chatting_ai/ask", {
+                            message: text,
+                            history: history,
+                        });
+                        const msg = ensureAssistantMsg();
+                        if (fallbackRes.error) {
+                            msg.content = `Error: ${fallbackRes.error}`;
+                            msg.htmlContent = markup(formatMarkdown(msg.content));
+                        } else if (fallbackRes.reply) {
+                            msg.content = fallbackRes.reply;
+                            msg.htmlContent = markup(formatMarkdown(fallbackRes.reply));
+                            msg.action = fallbackRes.action || null;
+                            if (msg.action) {
+                                setTimeout(() => this.openAction(msg.action), 300);
+                            }
+                        }
+                        msg.isStreaming = false;
+                    } catch (_fallbackErr) {
+                        const msg = ensureAssistantMsg();
+                        msg.content = "An error occurred while connecting to the server.";
+                        msg.htmlContent = markup(formatMarkdown(msg.content));
+                        msg.isStreaming = false;
+                    }
+                } else {
+                    assistantMsg.isStreaming = false;
+                }
+            }
+        } finally {
+            this.abortController = null;
+            this.state.isLoading = false;
+            setTimeout(() => this.scrollToBottom(), 50);
         }
     }
 }

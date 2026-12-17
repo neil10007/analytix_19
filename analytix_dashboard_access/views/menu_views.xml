@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Restrict Analytix Finance Dashboard root and child menus to Dashboard Access group -->
+        <record id="analytix_finance_dashboard.menu_analytix_finance_dashboard" model="ir.ui.menu">
+            <field name="group_ids" eval="[(6, 0, [ref('analytix_dashboard_access.group_analytix_dashboard_access')])]"/>
+        </record>
+
+        <record id="analytix_finance_dashboard.menu_analytix_finance_dashboard_section" model="ir.ui.menu">
+            <field name="group_ids" eval="[(6, 0, [ref('analytix_dashboard_access.group_analytix_dashboard_access')])]"/>
+        </record>
+
+        <record id="analytix_finance_dashboard.menu_analytix_finance_dashboard_accounting" model="ir.ui.menu">
+            <field name="group_ids" eval="[(6, 0, [ref('analytix_dashboard_access.group_analytix_dashboard_access')])]"/>
+        </record>
+
+        <!-- Clear Dashboard home action for unauthorized internal users on install and every upgrade -->
+        <function model="res.users" name="_sync_all_dashboard_home_actions"/>
+    </data>
+</odoo>

@@ -373,11 +373,20 @@ select:focus {
 }
 
 /* -- Odoo status bar (workflow buttons) ------------------- */
-.o_statusbar_status .o_arrow_button.btn-primary,
-.o_statusbar_status button.o_arrow_button:last-child {
+.o_field_statusbar > .o_statusbar_status .o_arrow_button.btn-primary,
+.o_field_statusbar > .o_statusbar_status .o_arrow_button.o_arrow_button_current,
+.o_field_statusbar > .o_statusbar_status .o_arrow_button.dropdown-toggle {
     background-color: ${p} !important;
     border-color: ${ph} !important;
     color: ${pt} !important;
+    opacity: 1 !important;
+}
+:is(body.kr_sp_theme_dark, [data-bs-theme="dark"], .kr_sp_theme_dark) .o_field_statusbar > .o_statusbar_status .o_arrow_button.o_arrow_button_current,
+:is(body.kr_sp_theme_dark, [data-bs-theme="dark"], .kr_sp_theme_dark) .o_field_statusbar > .o_statusbar_status .o_arrow_button.dropdown-toggle {
+    background-color: ${accent} !important;
+    border-color: ${accent} !important;
+    color: #080d18 !important;
+    opacity: 1 !important;
 }
 
 /* -- Odoo list view selection highlight ------------------- */
@@ -539,6 +548,21 @@ function applyTheme(mode) {
         const isLightButton = action === "theme-light";
         const isDarkButton = action === "theme-dark";
         const active = (mode === "light" && isLightButton) || (isDark && isDarkButton);
+        btn.classList.toggle("is-active", active);
+    });
+
+    document.querySelectorAll(".kr_sp_mobile_theme_btn").forEach((btn) => {
+        const icon = btn.querySelector("i");
+        if (icon) {
+            icon.className = isDark ? "fa fa-sun-o" : "fa fa-moon-o";
+        }
+        btn.title = isDark ? "Switch to Light mode" : "Switch to Dark mode";
+        btn.setAttribute("aria-label", btn.title);
+    });
+
+    document.querySelectorAll(".kr_sp_drawer_theme_btn").forEach((btn) => {
+        const action = btn.dataset.krAction;
+        const active = (mode === "light" && action === "theme-light") || (isDark && action === "theme-dark");
         btn.classList.toggle("is-active", active);
     });
 }
@@ -1005,7 +1029,7 @@ function closeSubmenuPopover() {
     if (!activeSubmenuState) {
         return;
     }
-    const { button, popover, onPointerDown, onKeyDown, onWindowChange } = activeSubmenuState;
+    const { button, popover, backdrop, onPointerDown, onKeyDown, onWindowChange } = activeSubmenuState;
     window.removeEventListener("pointerdown", onPointerDown, true);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("resize", onWindowChange);
@@ -1013,6 +1037,7 @@ function closeSubmenuPopover() {
     button?.classList.remove("is-open");
     button?.setAttribute("aria-expanded", "false");
     popover?.remove();
+    backdrop?.remove();
     activeSubmenuState = null;
 }
 
@@ -1042,7 +1067,27 @@ function openSubmenuPopover(button, menuService, activeMenuId) {
     const popover = document.createElement("div");
     popover.className = "o_popover popover kr_sp_submenu_popover_wrap";
     popover.setAttribute("role", "menu");
-    popover.innerHTML = '<div class="popover-body kr_sp_submenu_popover"></div>';
+    popover.innerHTML = `
+        <div class="kr_sp_submenu_sheet_header">
+            <span class="kr_sp_submenu_sheet_title"></span>
+            <button type="button" class="kr_sp_submenu_sheet_close" aria-label="Close menu">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+        <div class="popover-body kr_sp_submenu_popover"></div>
+    `;
+    const sheetTitleEl = popover.querySelector(".kr_sp_submenu_sheet_title");
+    if (sheetTitleEl) {
+        sheetTitleEl.textContent = section?.name || button.textContent?.trim() || "Menu";
+    }
+    const sheetCloseBtn = popover.querySelector(".kr_sp_submenu_sheet_close");
+    if (sheetCloseBtn) {
+        sheetCloseBtn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeSubmenuPopover();
+        });
+    }
     const body = popover.querySelector(".popover-body");
     const ungroupedItems = [];
     const groups = new Map();
@@ -1107,14 +1152,39 @@ function openSubmenuPopover(button, menuService, activeMenuId) {
             body.appendChild(divider);
         }
     });
+    const backdrop = document.createElement("div");
+    backdrop.className = "kr_sp_submenu_backdrop";
+    backdrop.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeSubmenuPopover();
+    });
+    document.body.appendChild(backdrop);
     document.body.appendChild(popover);
 
     const positionPopover = () => {
+        const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 360;
+        const isMobileSheet = viewportWidth <= 640;
+        popover.classList.toggle("kr_sp_submenu_sheet", isMobileSheet);
+        backdrop.classList.toggle("is-visible", isMobileSheet);
+        if (isMobileSheet) {
+            popover.style.position = "fixed";
+            popover.style.top = "";
+            popover.style.left = "";
+            popover.style.maxWidth = "";
+            popover.style.maxHeight = "";
+            popover.style.zIndex = "2200";
+            return;
+        }
         const rect = button.getBoundingClientRect();
+        const maxAllowedWidth = Math.max(200, viewportWidth - 16);
         popover.style.position = "fixed";
-        popover.style.top = `${rect.bottom + 8}px`;
-        popover.style.left = `${Math.max(8, rect.left)}px`;
-        popover.style.maxHeight = `calc(100vh - ${rect.bottom + 24}px)`;
+        popover.style.maxWidth = `${maxAllowedWidth}px`;
+        popover.style.top = `${Math.max(8, rect.bottom + 8)}px`;
+        const measuredWidth = Math.min(popover.offsetWidth || 240, maxAllowedWidth);
+        const clampedLeft = Math.max(8, Math.min(rect.left, viewportWidth - measuredWidth - 8));
+        popover.style.left = `${clampedLeft}px`;
+        popover.style.maxHeight = `calc(100vh - ${Math.max(56, rect.bottom + 24)}px)`;
         popover.style.zIndex = "2200";
     };
 
@@ -1129,6 +1199,12 @@ function openSubmenuPopover(button, menuService, activeMenuId) {
         }
     };
     const onWindowChange = (ev) => {
+        if (popover.classList.contains("kr_sp_submenu_sheet")) {
+            if (ev && ev.type === "resize") {
+                positionPopover();
+            }
+            return;
+        }
         if (ev && ev.target) {
             const target = ev.target;
             const isInsidePopover = popover.contains(target) || target === popover;
@@ -1154,6 +1230,7 @@ function openSubmenuPopover(button, menuService, activeMenuId) {
     activeSubmenuState = {
         button,
         popover,
+        backdrop,
         onPointerDown,
         onKeyDown,
         onWindowChange,
@@ -2167,6 +2244,7 @@ function renderTabsInViewport(viewport, menuService) {
             viewport.replaceChildren(nextTabs);
         }
         updateTabsContainerVisibility(viewport);
+        syncMobileAppLabel(menuService);
         if (!nextAppId) {
             scheduleTabsRender();
             return false;
@@ -2176,6 +2254,7 @@ function renderTabsInViewport(viewport, menuService) {
     if (!currentTabs) {
         viewport.replaceChildren(nextTabs);
         updateTabsContainerVisibility(viewport);
+        syncMobileAppLabel(menuService);
         return true;
     }
     // Always force replace if the app id changed, regardless of signature match
@@ -2185,10 +2264,15 @@ function renderTabsInViewport(viewport, menuService) {
         viewport.replaceChildren(nextTabs);
         nextTabs.scrollLeft = 0;
         updateTabsContainerVisibility(viewport);
+        syncMobileAppLabel(menuService);
+        if (isMobileDrawerOpen()) {
+            renderMobileDrawerContent();
+        }
         return true;
     }
     if (currentTabs.dataset.krTabsSignature === nextSig) {
         updateTabsContainerVisibility(viewport);
+        syncMobileAppLabel(menuService);
         return true;
     }
     closeSubmenuPopover();
@@ -2196,7 +2280,202 @@ function renderTabsInViewport(viewport, menuService) {
     currentTabs.dataset.krTabsSignature = nextSig;
     currentTabs.dataset.krAppId = nextAppId;
     updateTabsContainerVisibility(viewport);
+    syncMobileAppLabel(menuService);
+    if (isMobileDrawerOpen()) {
+        renderMobileDrawerContent();
+    }
     return true;
+}
+
+function isMobileDrawerOpen() {
+    const drawer = document.getElementById("kr_sp_mobile_drawer");
+    return Boolean(drawer && drawer.classList.contains("is-open"));
+}
+
+function syncMobileAppLabel(menuService = getWebclientMenuService()) {
+    const app = resolveCurrentAppForTabs(menuService);
+    const label = app?.name ? normalizeMenuLabel(app.name) : getSelectedCompanyName();
+    document.querySelectorAll(".kr_sp_mobile_app_label").forEach((el) => {
+        el.textContent = label || "";
+    });
+}
+
+function closeMobileDrawer() {
+    const drawer = document.getElementById("kr_sp_mobile_drawer");
+    if (!drawer) {
+        return;
+    }
+    drawer.classList.remove("is-open");
+    drawer.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("kr_sp_drawer_open");
+}
+
+function openMobileDrawer() {
+    closeSubmenuPopover();
+    const drawer = document.getElementById("kr_sp_mobile_drawer");
+    if (!drawer) {
+        return;
+    }
+    renderMobileDrawerContent();
+    drawer.classList.add("is-open");
+    drawer.setAttribute("aria-hidden", "false");
+    document.body.classList.add("kr_sp_drawer_open");
+}
+
+function renderMobileDrawerContent() {
+    const drawer = document.getElementById("kr_sp_mobile_drawer");
+    if (!drawer) {
+        return;
+    }
+    const companyLogo = drawer.querySelector(".kr_sp_drawer_logo");
+    if (companyLogo) {
+        companyLogo.src = getSelectedCompanyLogoSrc();
+    }
+    const companyName = drawer.querySelector(".kr_sp_drawer_company");
+    if (companyName) {
+        companyName.textContent = getSelectedCompanyName();
+    }
+    const isDark = getThemeMode() === "dark";
+    drawer.querySelectorAll(".kr_sp_drawer_theme_btn").forEach((btn) => {
+        const action = btn.dataset.krAction;
+        btn.classList.toggle("is-active", (action === "theme-dark" && isDark) || (action === "theme-light" && !isDark));
+    });
+
+    const menuService = getWebclientMenuService();
+    const currentApp = resolveCurrentAppForTabs(menuService);
+    const currentMenu = resolveCurrentMenu(menuService);
+    const activeMenuId = currentMenu?.id || null;
+
+    const appSectionWrap = drawer.querySelector(".kr_sp_drawer_menus_wrap");
+    const appTitleEl = drawer.querySelector(".kr_sp_drawer_section_title");
+    const menusListEl = drawer.querySelector(".kr_sp_drawer_menus");
+    if (menusListEl) {
+        menusListEl.innerHTML = "";
+        const sections = Array.isArray(currentApp?.childrenTree) ? currentApp.childrenTree : [];
+        if (appTitleEl) {
+            appTitleEl.textContent = currentApp?.name ? normalizeMenuLabel(currentApp.name) : "Menu";
+        }
+        if (!sections.length) {
+            appSectionWrap?.classList.add("d-none");
+        } else {
+            appSectionWrap?.classList.remove("d-none");
+            sections.forEach((section) => {
+                const items = collectActionableDescendants(section);
+                const sectionLabel = normalizeMenuLabel(section.name);
+                const isDirectActive = activeMenuId === section.id;
+                const hasActiveDescendant = items.some((it) => it.id === activeMenuId);
+
+                if (!items.length && section.actionID) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = `kr_sp_drawer_menu_link${isDirectActive ? " is-active" : ""}`;
+                    btn.textContent = sectionLabel;
+                    btn.addEventListener("click", (ev) => {
+                        ev.preventDefault();
+                        closeMobileDrawer();
+                        navigateToMenu(section.id, section.actionID);
+                    });
+                    menusListEl.appendChild(btn);
+                    return;
+                }
+
+                if (!items.length) {
+                    return;
+                }
+
+                const groupEl = document.createElement("div");
+                groupEl.className = `kr_sp_drawer_menu_group${hasActiveDescendant ? " is-expanded" : ""}`;
+
+                const headerBtn = document.createElement("button");
+                headerBtn.type = "button";
+                headerBtn.className = `kr_sp_drawer_menu_toggle${hasActiveDescendant || isDirectActive ? " is-active" : ""}`;
+                headerBtn.setAttribute("aria-expanded", hasActiveDescendant ? "true" : "false");
+                const labelSpan = document.createElement("span");
+                labelSpan.textContent = sectionLabel;
+                const chevron = document.createElement("i");
+                chevron.className = "fa fa-angle-down kr_sp_drawer_chevron";
+                headerBtn.append(labelSpan, chevron);
+                headerBtn.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    const expanded = groupEl.classList.toggle("is-expanded");
+                    headerBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+                });
+
+                const subList = document.createElement("div");
+                subList.className = "kr_sp_drawer_submenus";
+
+                let lastGroup = null;
+                items.forEach((item) => {
+                    if (item.group && item.group !== lastGroup) {
+                        lastGroup = item.group;
+                        const subHeader = document.createElement("div");
+                        subHeader.className = "kr_sp_drawer_sub_header";
+                        subHeader.textContent = item.group;
+                        subList.appendChild(subHeader);
+                    }
+                    const itemBtn = document.createElement("button");
+                    itemBtn.type = "button";
+                    itemBtn.className = `kr_sp_drawer_sub_link${activeMenuId === item.id ? " is-active" : ""}`;
+                    itemBtn.textContent = item.label;
+                    itemBtn.addEventListener("click", (ev) => {
+                        ev.preventDefault();
+                        closeMobileDrawer();
+                        navigateToMenu(item.id, item.actionID);
+                    });
+                    subList.appendChild(itemBtn);
+                });
+
+                groupEl.append(headerBtn, subList);
+                menusListEl.appendChild(groupEl);
+            });
+        }
+    }
+
+    const appsGrid = drawer.querySelector(".kr_sp_drawer_apps_grid");
+    if (appsGrid) {
+        const renderApps = (menus) => {
+            appsGrid.innerHTML = "";
+            const sorted = getSidebarMenus(menus || []).slice(0, 8);
+            const activeAppId = currentApp?.id || null;
+            for (const menu of sorted) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `kr_sp_drawer_app_tile${activeAppId === menu.id ? " is-active" : ""}`;
+                const label = normalizeMenuLabel(menu.name);
+                const iconSrc = menuIconSrc(menu);
+                const iconWrap = document.createElement("span");
+                iconWrap.className = "kr_sp_drawer_app_icon";
+                if (isDashboardMenuLabel(menu.name)) {
+                    iconWrap.innerHTML = '<i class="fa fa-th-large"></i>';
+                } else if (iconSrc) {
+                    const img = document.createElement("img");
+                    img.src = iconSrc;
+                    img.alt = "";
+                    iconWrap.appendChild(img);
+                } else {
+                    const init = document.createElement("span");
+                    init.textContent = menuInitial(label);
+                    iconWrap.appendChild(init);
+                }
+                const text = document.createElement("span");
+                text.className = "kr_sp_drawer_app_name";
+                text.textContent = label;
+                btn.append(iconWrap, text);
+                btn.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    closeMobileDrawer();
+                    navigateToMenu(menu.id, menu.actionID || null);
+                });
+                appsGrid.appendChild(btn);
+            }
+        };
+
+        if (cachedRootMenus?.length) {
+            renderApps(cachedRootMenus);
+        } else {
+            loadRootMenus().then(renderApps).catch(() => {});
+        }
+    }
 }
 
 function openSearchPalette() {
@@ -2219,15 +2498,26 @@ function buildTopbarMarkup(context = "global") {
     const avatarSrc = getUserAvatarSrc();
     const modifier = context === "dashboard" ? "kr_sp_topbar--dashboard" : "kr_sp_topbar--global";
 
+    const isDark = getThemeMode() === "dark";
+    const mobileThemeIcon = isDark ? "fa-sun-o" : "fa-moon-o";
+    const mobileThemeTitle = isDark ? "Switch to Light mode" : "Switch to Dark mode";
+
     return `
         <section class="kr_sp_topbar ${modifier} kr_sp_pending_shell" id="kr_sp_topbar">
             <div class="kr_sp_brand_section">
+                <button type="button" class="kr_sp_mobile_drawer_btn" data-kr-action="mobile-drawer-open" title="Menu & Apps" aria-label="Open Navigation Menu">
+                    <i class="fa fa-bars"></i>
+                </button>
+                <button type="button" class="kr_sp_mobile_apps_btn" data-kr-action="workspace-modal" title="All Apps" aria-label="All Apps">
+                    <i class="fa fa-th-large"></i>
+                </button>
                 <button type="button" class="kr_sp_back_btn" data-kr-action="global-back" title="Go back to previous page" aria-label="Go Back">
                     <i class="fa fa-arrow-left"></i>
                     <span>Back</span>
                 </button>
                 <img src="${companyLogoSrc}" alt="Company" class="kr_sp_brand_logo"/>
                 <span class="kr_sp_brand_name"></span>
+                <span class="kr_sp_mobile_app_label"></span>
             </div>
             <div class="kr_sp_tabs_cluster is-empty d-none">
                 <div class="kr_sp_tabs_section is-empty d-none">
@@ -2238,6 +2528,7 @@ function buildTopbarMarkup(context = "global") {
                 <div class="kr_sp_topbar_icons">
                     <button type="button" class="kr_sp_search_btn" data-kr-action="open-search" title="Search menus (Ctrl+K)"><i class="fa fa-search"></i></button>
                     <div class="kr_sp_systray_mount"></div>
+                    <button type="button" class="kr_sp_mobile_theme_btn" data-kr-action="theme-toggle" title="${mobileThemeTitle}" aria-label="${mobileThemeTitle}"><i class="fa ${mobileThemeIcon}"></i></button>
                 </div>
                 <div class="kr_sp_profile">
                     <img src="${avatarSrc}" alt="User" class="kr_sp_user_avatar"/>
@@ -2270,6 +2561,11 @@ function renderTopbarMount(mount) {
     const brandName = mount.querySelector(".kr_sp_brand_name");
     if (brandName) {
         brandName.textContent = getSelectedCompanyName();
+    }
+    const mobileAppLabel = mount.querySelector(".kr_sp_mobile_app_label");
+    if (mobileAppLabel) {
+        const currentApp = resolveCurrentAppForTabs(getWebclientMenuService());
+        mobileAppLabel.textContent = currentApp?.name ? normalizeMenuLabel(currentApp.name) : getSelectedCompanyName();
     }
     const userName = mount.querySelector(".kr_sp_user_name");
     if (userName) {
@@ -2369,6 +2665,39 @@ function renderGlobalShell() {
             <div class="kr_sp_rail_apps_scroll">
                 <div id="kr_sp_rail_apps" class="kr_sp_rail_apps"></div>
             </div>
+        </div>
+        <div id="kr_sp_mobile_drawer" class="kr_sp_mobile_drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Navigation Menu">
+            <div class="kr_sp_drawer_backdrop" data-kr-action="mobile-drawer-close"></div>
+            <aside class="kr_sp_drawer_panel">
+                <div class="kr_sp_drawer_header">
+                    <div class="kr_sp_drawer_brand">
+                        <img src="" alt="Company" class="kr_sp_drawer_logo"/>
+                        <span class="kr_sp_drawer_company"></span>
+                    </div>
+                    <button type="button" class="kr_sp_drawer_close" data-kr-action="mobile-drawer-close" aria-label="Close menu">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                <div class="kr_sp_drawer_controls">
+                    <div class="kr_sp_drawer_theme_switch" role="group" aria-label="Theme mode">
+                        <button type="button" class="kr_sp_drawer_theme_btn" data-kr-action="theme-light"><i class="fa fa-sun-o"></i> Light</button>
+                        <button type="button" class="kr_sp_drawer_theme_btn" data-kr-action="theme-dark"><i class="fa fa-moon-o"></i> Dark</button>
+                    </div>
+                    <button type="button" class="kr_sp_drawer_all_apps_btn" data-kr-action="drawer-all-apps">
+                        <i class="fa fa-th-large"></i> All Apps
+                    </button>
+                </div>
+                <div class="kr_sp_drawer_scroll">
+                    <div class="kr_sp_drawer_menus_wrap">
+                        <div class="kr_sp_drawer_section_title">Menu</div>
+                        <div class="kr_sp_drawer_menus"></div>
+                    </div>
+                    <div class="kr_sp_drawer_apps_wrap">
+                        <div class="kr_sp_drawer_section_title">Switch App</div>
+                        <div class="kr_sp_drawer_apps_grid"></div>
+                    </div>
+                </div>
+            </aside>
         </div>
         <div id="kr_sp_workspace_modal" class="kr_sp_workspace_modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Apps">
             <div class="kr_sp_workspace_inner">
@@ -3166,14 +3495,36 @@ function setupControlButtons() {
                 setThemeMode("dark");
             }
 
+            if (action === "theme-toggle") {
+                ev.preventDefault();
+                setThemeMode(getThemeMode() === "dark" ? "light" : "dark");
+            }
+
             if (action === "theme-color") {
                 ev.preventDefault();
                 const colorName = button.dataset.krColor || "default";
                 setColorTheme(colorName);
             }
 
+            if (action === "mobile-drawer-open") {
+                ev.preventDefault();
+                openMobileDrawer();
+            }
+
+            if (action === "mobile-drawer-close") {
+                ev.preventDefault();
+                closeMobileDrawer();
+            }
+
+            if (action === "drawer-all-apps") {
+                ev.preventDefault();
+                closeMobileDrawer();
+                openWorkspaceModal();
+            }
+
             if (action === "workspace-modal") {
                 ev.preventDefault();
+                closeMobileDrawer();
                 openWorkspaceModal();
             }
 
@@ -3434,6 +3785,7 @@ function setupControlButtons() {
         if (ev.key === "Escape") {
             closeWorkspaceModal();
             closeSubmenuPopover();
+            closeMobileDrawer();
         }
     });
 

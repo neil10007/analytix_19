@@ -177,3 +177,39 @@ body:not(.kr_sp_theme_dark) {
     border-bottom: none;
 }
 }
+
+/* Shared mobile list improvements (Light & Dark modes) */
+@media (max-width: 768px) {
+    .o_list_view .o_list_renderer {
+        border-radius: 14px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .o_list_view .o_list_renderer .o_list_table {
+        padding-inline: 4px;
+    }
+
+    .o_list_view .o_list_renderer .o_list_table thead th {
+        font-size: 11px;
+        padding: 8px 8px;
+        white-space: nowrap;
+    }
+
+    .o_list_view .o_list_renderer .o_list_table tbody td {
+        font-size: 13px;
+        padding: 9px 8px;
+        vertical-align: middle;
+    }
+
+    .o_list_view .o_list_renderer .o_list_table tbody tr.o_data_row {
+        min-height: 44px;
+    }
+
+    .o_list_view .o_list_renderer .o_list_table .form-check-input {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        min-height: 18px;
+    }
+}

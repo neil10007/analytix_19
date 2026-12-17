@@ -1,24 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t
+        t-name="kraken_backend_theme.SearchBar"
+        t-inherit="web.SearchBar"
+        t-inherit-mode="extension"
+    >
+        <xpath expr="//div[hasclass('o_cp_searchview')]/SearchBarMenu" position="replace" />
+        <xpath expr="//div[hasclass('o_cp_searchview')]/Dropdown" position="before">
+            <SearchBarMenu dropdownState="searchBarDropdownState">
+                <t t-slot="search-bar-additional-menu"/>
+            </SearchBarMenu>
+        </xpath>
+        <xpath expr="//div[hasclass('o_searchview')]" position="attributes">
+            <attribute name="class" remove="border-end-0" separator=" "/>
+            <attribute name="t-att-class">{'kr_searchview_with_menu': env.searchModel.searchMenuTypes.size}</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_searchview')]/button[.//i[hasclass('o_searchview_icon')]]" position="attributes">
+            <attribute name="t-if">!env.searchModel.searchMenuTypes.size</attribute>
+        </xpath>
+    </t>
+
+    <t
         t-name="kraken_backend_theme.SearchBarMenu"
         t-inherit="web.SearchBarMenu"
         t-inherit-mode="extension"
     >
         <xpath expr="//Dropdown" position="attributes">
             <attribute name="noClasses">true</attribute>
-            <attribute name="position">'bottom'</attribute>
+            <attribute name="position">'bottom-start'</attribute>
         </xpath>
         <xpath expr="//button[hasclass('o_searchview_dropdown_toggler')]" position="replace">
-            <div class="kr_cp_search_menu_anchor">
-                <button
-                    class="o_searchview_dropdown_toggler d-print-none btn btn-outline-secondary o-dropdown-caret rounded-start-0"
-                    data-hotkey="shift+q"
-                    title="Toggle Search Panel"
-                >
-                    <i class="oi oi-search" />
-                </button>
-            </div>
+            <button
+                type="button"
+                class="o_searchview_dropdown_toggler kr_cp_search_menu_btn d-print-none btn btn-outline-secondary"
+                data-hotkey="shift+q"
+                aria-label="Toggle Search Menu"
+                title="Toggle Search Panel"
+            >
+                <i class="o_searchview_icon oi oi-search" role="img" />
+            </button>
+        </xpath>
+    </t>
+    <t t-name="kraken_backend_theme.NavBarMobileBreadcrumbs" t-inherit="web.NavBar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_navbar_breadcrumbs')]" position="attributes">
+            <attribute name="class">kr_sp_hidden_navbar_breadcrumbs d-none</attribute>
         </xpath>
     </t>
 </templates>
