@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_lanke_invoice" model="ir.ui.view">
+        <field name="name">account.move.form.lanke.invoice</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@id='header_right_group']" position="inside">
+                <field name="lanke_internal_ref"
+                       invisible="move_type not in ('out_invoice', 'out_refund')"
+                       placeholder="e.g. LKECT-0001"/>
+                <field name="lanke_billing_period"
+                       invisible="move_type not in ('out_invoice', 'out_refund')"
+                       placeholder="e.g. Dec-2026"/>
+                <field name="lanke_project_name"
+                       invisible="move_type not in ('out_invoice', 'out_refund')"
+                       placeholder="Project name"/>
+                <field name="lanke_contract_no"
+                       invisible="move_type not in ('out_invoice', 'out_refund')"
+                       placeholder="e.g. 2026001"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

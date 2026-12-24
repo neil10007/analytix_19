@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="lanke_vat_invoice_layout">
+        <t t-if="not o and doc">
+            <t t-set="o" t-value="doc"/>
+        </t>
+        <t t-if="not company">
+            <t t-if="o and 'company_id' in o and o.company_id">
+                <t t-set="company" t-value="o.company_id"/>
+            </t>
+            <t t-else="">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <!-- Empty wkhtmltopdf header so letterhead never overlaps page body -->
+        <div class="header"/>
+
+        <!-- Body -->
+        <div class="article" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" t-att-data-oe-lang="o and o.env.lang">
+            <t t-out="0"/>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div style="border-top: 1.5px solid #1B365D; padding-top: 4px; font-size: 7.5pt; color: #475569; font-family: Arial, 'DejaVu Sans', sans-serif;">
+                <table style="width: 100%; border-collapse: collapse; border: none;">
+                    <tr>
+                        <td style="width: 82%; border: none; padding: 0; vertical-align: middle;">
+                            <span t-if="company.phone" style="margin-right: 12px;">Tel: <span t-field="company.phone"/></span>
+                            <span t-if="company.email" style="margin-right: 12px;">Email: <span t-field="company.email"/></span>
+                            <span t-if="company.website" style="margin-right: 12px;"><span t-field="company.website"/></span>
+                            <span t-if="o and o.l10n_sa_confirmation_datetime" style="color: #64748B;">
+                                ZATCA Issued: <span t-out="o.get_l10n_sa_confirmation_datetime_sa_tz().replace('\n', ' ')"/>
+                            </span>
+                        </td>
+                        <td style="width: 18%; border: none; padding: 0; text-align: right; vertical-align: middle;">
+                            Page <span class="page"/> / <span class="topage"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_lanke_vat_invoice_document">
+        <t t-call="lanke_invoice_custom.lanke_vat_invoice_layout">
+            <t t-set="o" t-value="o.with_context(lang='en_US')"/>
+            <t t-set="company" t-value="o.company_id"/>
+            <t t-set="partner" t-value="o.partner_id"/>
+            <t t-set="currency_code" t-value="o.currency_id.name or 'SAR'"/>
+            <t t-set="titles" t-value="o._lanke_get_invoice_titles()"/>
+            <t t-set="bank" t-value="o._lanke_get_bank_info()"/>
+
+            <div class="page" style="font-family: Arial, 'DejaVu Sans', sans-serif; font-size: 8pt; color: #111827; line-height: 1.25;">
+                <style>
+                    .lanke-grid {
+                        width: 100%;
+                        border-collapse: collapse;
+                        table-layout: fixed;
+                    }
+                    .lanke-grid th,
+                    .lanke-grid td {
+                        border: 1px solid #334155;
+                        padding: 3.5px 4px;
+                        vertical-align: middle;
+                        word-wrap: break-word;
+                    }
+                    .lanke-title-bar {
+                        background-color: #1B365D;
+                        color: #FFFFFF;
+                        text-align: center;
+                        font-size: 13pt;
+                        font-weight: bold;
+                        padding: 6px 8px !important;
+                        letter-spacing: 0.5px;
+                    }
+                    .lanke-label {
+                        background-color: #F1F5F9;
+                        font-weight: bold;
+                        text-align: center;
+                        font-size: 7.3pt;
+                        color: #0F172A;
+                    }
+                    .lanke-side-label {
+                        background-color: #E2E8F0;
+                        font-weight: bold;
+                        text-align: center;
+                        font-size: 8.5pt;
+                        color: #0F172A;
+                    }
+                    .lanke-val {
+                        background-color: #FFFFFF;
+                        font-size: 7.8pt;
+                        color: #111827;
+                    }
+                    .lanke-th {
+                        background-color: #1B365D;
+                        color: #FFFFFF;
+                        text-align: center;
+                        font-weight: bold;
+                        font-size: 7pt;
+                        padding: 4px 3px !important;
+                    }
+                    .lanke-num {
+                        text-align: right;
+                        white-space: nowrap;
+                    }
+                    .lanke-center {
+                        text-align: center;
+                    }
+                    .lanke-ar {
+                        direction: rtl;
+                        unicode-bidi: embed;
+                        display: block;
+                    }
+                    .lanke-total-row td {
+                        font-weight: bold;
+                        background-color: #F8FAFC;
+                        font-size: 8pt;
+                    }
+                    .lanke-grand-total td {
+                        font-weight: bold;
+                        background-color: #E2E8F0;
+                        font-size: 8.4pt;
+                        color: #0F172A;
+                    }
+                    .lanke-not-legal {
+                        text-align: center;
+                        color: #B91C1C;
+                        font-weight: bold;
+                        font-size: 8pt;
+                        padding: 3px 6px;
+                        background-color: #FEF2F2;
+                        border: 1px solid #FCA5A5;
+                        margin-bottom: 6px;
+                    }
+                </style>
+
+                <!-- Rows 1-2: Letterhead Header (in-flow above invoice table, never overlaps) -->
+                <div style="width: 100%; border-bottom: 2px solid #1B365D; padding-bottom: 6px; margin-bottom: 8px;">
+                    <table style="width: 100%; border-collapse: collapse; border: none;">
+                        <tr>
+                            <td style="width: 55%; vertical-align: middle; border: none; padding: 0;">
+                                <img t-if="company.logo"
+                                     t-att-src="image_data_uri(company.logo)"
+                                     style="max-height: 54px; max-width: 280px; object-fit: contain; display: block;"
+                                     alt="Company Logo"/>
+                                <div t-else="" style="font-size: 13pt; font-weight: bold; color: #1B365D;">
+                                    <span t-field="company.name"/>
+                                </div>
+                            </td>
+                            <td style="width: 45%; vertical-align: middle; text-align: right; border: none; padding: 0; font-size: 7.8pt; color: #334155; line-height: 1.35;">
+                                <div style="font-weight: bold; font-size: 8.8pt; color: #1B365D;" t-field="company.name"/>
+                                <div t-if="company.vat">VAT: <span t-field="company.vat"/></div>
+                                <div t-if="company.company_registry">CR: <span t-field="company.company_registry"/></div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Draft Warning -->
+                <div t-if="o.state != 'posted'" class="lanke-not-legal">
+                    THIS IS NOT A LEGAL DOCUMENT &#160;/&#160; هذا المستند ليس مستنداً قانونياً
+                </div>
+
+                <!-- Unified 10-Column Grid (Rows 3-31 matching exact Excel A:J merges) -->
+                <table class="lanke-grid">
+                    <colgroup>
+                        <col style="width: 7%;"/>   <!-- A -->
+                        <col style="width: 13%;"/>  <!-- B -->
+                        <col style="width: 18%;"/>  <!-- C -->
+                        <col style="width: 7%;"/>   <!-- D -->
+                        <col style="width: 6%;"/>   <!-- E -->
+                        <col style="width: 10%;"/>  <!-- F -->
+                        <col style="width: 11%;"/>  <!-- G -->
+                        <col style="width: 6%;"/>   <!-- H -->
+                        <col style="width: 11%;"/>  <!-- I -->
+                        <col style="width: 11%;"/>  <!-- J -->
+                    </colgroup>
+
+                    <!-- Row 3: A3:J3 Title -->
+                    <tr>
+                        <td colspan="10" class="lanke-title-bar">
+                            <span dir="rtl" t-out="titles[0]"/>
+                            <span>&#160;&#160;&#160;&#160;&#160;&#160;</span>
+                            <span t-out="titles[1]"/>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 4-5: A | B | C | D:E | F | G:H | I | J -->
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">فاتورة رقم</span>
+                            <span>INV/NO.</span>
+                        </td>
+                        <td class="lanke-val lanke-center" style="font-weight: bold;">
+                            <span t-if="o.name and o.name != '/'" t-field="o.name"/>
+                            <span t-else="">DRAFT</span>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">المرجع الداخلي</span>
+                            <span>Internal Ref.</span>
+                        </td>
+                        <td colspan="2" class="lanke-val lanke-center">
+                            <span t-out="o.lanke_internal_ref or o.ref or ''"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">فترة الفواتير</span>
+                            <span>Billing Period</span>
+                        </td>
+                        <td colspan="2" class="lanke-val lanke-center">
+                            <span t-out="o.lanke_billing_period or ''"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">تاريخ الاصدار</span>
+                            <span>Issued Date</span>
+                        </td>
+                        <td class="lanke-val lanke-center">
+                            <span t-if="o.invoice_date" t-field="o.invoice_date" t-options="{'format': 'YYYY-MM-dd'}"/>
+                            <div t-if="o.delivery_date and o.delivery_date != o.invoice_date" style="font-size: 6.5pt; color: #475569;">
+                                Supply: <span t-field="o.delivery_date" t-options="{'format': 'YYYY-MM-dd'}"/>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 6-7: A | B:F | G:H | I:J -->
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">اسم المشروع</span>
+                            <span>Project</span>
+                        </td>
+                        <td colspan="5" class="lanke-val">
+                            <span t-out="o.lanke_project_name or ''"/>
+                        </td>
+                        <td colspan="2" class="lanke-label">
+                            <span class="lanke-ar">رقم العقد</span>
+                            <span>Contract NO.</span>
+                        </td>
+                        <td colspan="2" class="lanke-val lanke-center">
+                            <span t-out="o.lanke_contract_no or ''"/>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 8-13: Customer ("إلى / To") -->
+                    <tr>
+                        <td rowspan="3" class="lanke-side-label">
+                            <span class="lanke-ar">إلى</span>
+                            <div style="margin-top: 6px;">To</div>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">إسم العميل</span>
+                            <span>Customer Name</span>
+                        </td>
+                        <td colspan="4" class="lanke-val" style="font-weight: bold;">
+                            <span t-field="partner.name"/>
+                        </td>
+                        <td colspan="2" class="lanke-label">
+                            <span class="lanke-ar">البريد الالكتروني</span>
+                            <span>Email</span>
+                        </td>
+                        <td colspan="2" class="lanke-val">
+                            <span t-field="partner.email"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">السجل التجاري</span>
+                            <span>CR. No.</span>
+                        </td>
+                        <td colspan="3" class="lanke-val">
+                            <span t-field="partner.company_registry"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">رقم التعريف الضريبي</span>
+                            <span>VAT ID No.</span>
+                        </td>
+                        <td colspan="4" class="lanke-val" style="font-weight: bold;">
+                            <span t-field="partner.vat"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">العنوان</span>
+                            <span>Address</span>
+                        </td>
+                        <td colspan="6" class="lanke-val">
+                            <span t-out="o._lanke_get_partner_address(partner)"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">رقم الهاتف / الجوال</span>
+                            <span>Phone No.</span>
+                        </td>
+                        <td class="lanke-val lanke-center">
+                            <span t-field="partner.phone"/>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 14-19: Seller ("من / From") -->
+                    <tr>
+                        <td rowspan="3" class="lanke-side-label">
+                            <span class="lanke-ar">من</span>
+                            <div style="margin-top: 6px;">From</div>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">إسم المستفيد</span>
+                            <span>Company Name</span>
+                        </td>
+                        <td colspan="4" class="lanke-val" style="font-weight: bold;">
+                            <span t-field="company.name"/>
+                        </td>
+                        <td colspan="2" class="lanke-label">
+                            <span class="lanke-ar">البريد الالكتروني</span>
+                            <span>Email</span>
+                        </td>
+                        <td colspan="2" class="lanke-val">
+                            <span t-field="company.email"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">السجل التجاري</span>
+                            <span>CR. No.</span>
+                        </td>
+                        <td colspan="3" class="lanke-val">
+                            <span t-field="company.company_registry"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">رقم التعريف الضريبي</span>
+                            <span>VAT ID No.</span>
+                        </td>
+                        <td colspan="4" class="lanke-val" style="font-weight: bold;">
+                            <span t-field="company.vat"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">العنوان</span>
+                            <span>Company Address</span>
+                        </td>
+                        <td colspan="6" class="lanke-val">
+                            <span t-out="o._lanke_get_partner_address(company.partner_id)"/>
+                        </td>
+                        <td class="lanke-label">
+                            <span class="lanke-ar">رقم الهاتف / الجوال</span>
+                            <span>Phone No.</span>
+                        </td>
+                        <td class="lanke-val lanke-center">
+                            <span t-field="company.phone"/>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 20-21: Line Items Header (A through J) -->
+                    <tr>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">رقم</span>
+                            <span>NO:</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">كود</span>
+                            <span>Code(SKU)</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">طبيعة البضائع أو الخدمات</span>
+                            <span>Nature of Goods or Services</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">وحدة</span>
+                            <span>Unit</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">الكمية</span>
+                            <span>Qty</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">سعر الوحدة</span>
+                            <span>Unit price (<t t-out="currency_code"/>)</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">السعر الإجمالي بدون ضريبة القيمة المضافة</span>
+                            <span>Total Price excl. VAT (<t t-out="currency_code"/>)</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">ضريبة القيمة المضافة</span>
+                            <span>VAT</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">مبلغ ضريبة القيمة المضافة</span>
+                            <span>VAT Amount (<t t-out="currency_code"/>)</span>
+                        </th>
+                        <th class="lanke-th">
+                            <span class="lanke-ar">المبلغ الإجمالي شامل ضريبة القيمة المضافة</span>
+                            <span>Total Amount Incl. VAT (<t t-out="currency_code"/>)</span>
+                        </th>
+                    </tr>
+
+                    <!-- Rows 22+: Invoice Lines -->
+                    <t t-set="seq" t-value="0"/>
+                    <t t-foreach="o.invoice_line_ids" t-as="line">
+                        <tr t-if="line.display_type == 'line_section'" style="background-color: #F1F5F9; font-weight: bold;">
+                            <td colspan="10">
+                                <span t-field="line.name"/>
+                            </td>
+                        </tr>
+                        <tr t-elif="line.display_type == 'line_note'" style="font-style: italic; color: #475569;">
+                            <td colspan="10">
+                                <span t-field="line.name"/>
+                            </td>
+                        </tr>
+                        <tr t-else="">
+                            <t t-set="seq" t-value="seq + 1"/>
+                            <t t-set="line_vat_amount" t-value="line.price_total - line.price_subtotal"/>
+                            <td class="lanke-center"><t t-out="seq"/></td>
+                            <td class="lanke-center">
+                                <span t-out="line.product_id.categ_id.name if line.product_id and line.product_id.categ_id else ''"/>
+                            </td>
+                            <td>
+                                <span t-field="line.name"/>
+                            </td>
+                            <td class="lanke-center">
+                                <span t-out="line.product_uom_id.name if line.product_uom_id else ''"/>
+                            </td>
+                            <td class="lanke-center">
+                                <t t-if="line.quantity == int(line.quantity)">
+                                    <span t-out="int(line.quantity)"/>
+                                </t>
+                                <t t-else="">
+                                    <span t-out="'{:,.2f}'.format(line.quantity)"/>
+                                </t>
+                            </td>
+                            <td class="lanke-num">
+                                <span t-out="'{:,.2f}'.format(line.price_unit)"/>
+                            </td>
+                            <td class="lanke-num">
+                                <span t-out="'{:,.2f}'.format(line.price_subtotal)"/>
+                            </td>
+                            <td class="lanke-center">
+                                <span t-out="o._lanke_get_line_vat_rate(line)"/>
+                            </td>
+                            <td class="lanke-num">
+                                <span t-out="'{:,.2f}'.format(line_vat_amount)"/>
+                            </td>
+                            <td class="lanke-num" style="font-weight: bold;">
+                                <span t-out="'{:,.2f}'.format(line.price_total)"/>
+                            </td>
+                        </tr>
+                    </t>
+
+                    <!-- Rows 27-29: Totals (A:C | D:G | H:J) -->
+                    <tr class="lanke-total-row">
+                        <td colspan="3">Total excl. VAT (<t t-out="currency_code"/>)</td>
+                        <td colspan="4" class="lanke-center" style="font-size: 8.8pt;">
+                            <span t-out="'{:,.2f}'.format(o.amount_untaxed)"/>
+                        </td>
+                        <td colspan="3" style="text-align: right;">
+                            <span class="lanke-ar">الإجمالي بدون ضريبة القيمة المضافة</span>
+                        </td>
+                    </tr>
+                    <tr class="lanke-total-row">
+                        <td colspan="3">VAT Amount (<t t-out="currency_code"/>)</td>
+                        <td colspan="4" class="lanke-center" style="font-size: 8.8pt;">
+                            <span t-out="'{:,.2f}'.format(o.amount_tax)"/>
+                        </td>
+                        <td colspan="3" style="text-align: right;">
+                            <span class="lanke-ar">مبلغ ضريبة القيمة المضافة</span>
+                        </td>
+                    </tr>
+                    <tr class="lanke-grand-total">
+                        <td colspan="3">Total Amount Incl. VAT (<t t-out="currency_code"/>)</td>
+                        <td colspan="4" class="lanke-center" style="font-size: 9.2pt;">
+                            <span t-out="'{:,.2f}'.format(o.amount_total)"/>
+                        </td>
+                        <td colspan="3" style="text-align: right;">
+                            <span class="lanke-ar">المبلغ الإجمالي شامل ضريبة القيمة المضافة</span>
+                        </td>
+                    </tr>
+
+                    <!-- Rows 30-31: Amount in Word (A:B | C:J) -->
+                    <tr>
+                        <td colspan="2" class="lanke-label">
+                            <span class="lanke-ar">المبلغ كتابة</span>
+                            <span>Amount in Word</span>
+                        </td>
+                        <td colspan="8" class="lanke-val" style="font-weight: bold; padding: 5px 8px;">
+                            <span t-out="o._lanke_get_amount_in_words()"/>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- ZATCA Credit/Debit Note Adjustment Reason (if applicable) -->
+                <div t-if="o.l10n_sa_show_reason and o.l10n_sa_reason"
+                     style="margin-top: 6px; padding: 5px 8px; border: 1px solid #334155; background-color: #F8FAFC; font-size: 8pt;">
+                    <strong>Reason / <span dir="rtl">سبب إصدار الإشعار</span>:</strong>
+                    <span t-field="o.l10n_sa_reason"/>
+                </div>
+
+                <!-- Rows 33-40: Bank Transfer Details (A:G) + QR Code (I:J) -->
+                <div style="margin-top: 10px; page-break-inside: avoid;">
+                    <table style="width: 100%; border-collapse: collapse; border: none; table-layout: fixed;">
+                        <tr>
+                            <!-- Left: Bank Details (72% width matching A:G) -->
+                            <td style="width: 72%; vertical-align: top; border: none; padding: 0 12px 0 0;">
+                                <div style="font-weight: bold; font-size: 7.8pt; margin-bottom: 4px; color: #0F172A; line-height: 1.35;">
+                                    <div dir="rtl" style="text-align: left;">يرجى الدفع بالتحويل البنكي التلكسي على الحساب ادناه :</div>
+                                    <div>Please Pay By Telex Transfer To Below Account:</div>
+                                </div>
+                                <table class="lanke-grid">
+                                    <colgroup>
+                                        <col style="width: 18%;"/>
+                                        <col style="width: 44%;"/>
+                                        <col style="width: 18%;"/>
+                                        <col style="width: 20%;"/>
+                                    </colgroup>
+                                    <tr>
+                                        <td class="lanke-label">
+                                            <span class="lanke-ar">اسم الحساب</span>
+                                            <span>Acc Name:</span>
+                                        </td>
+                                        <td colspan="3" class="lanke-val" style="font-weight: bold;">
+                                            <span t-out="bank['acc_name']"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="lanke-label">
+                                            <span class="lanke-ar">اسم البنك</span>
+                                            <span>Bank Name:</span>
+                                        </td>
+                                        <td class="lanke-val">
+                                            <span t-out="bank['bank_name']"/>
+                                        </td>
+                                        <td class="lanke-label">
+                                            <span class="lanke-ar">رمز السويفت</span>
+                                            <span>Swift Code:</span>
+                                        </td>
+                                        <td class="lanke-val lanke-center" style="font-weight: bold;">
+                                            <span t-out="bank['swift_code']"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="lanke-label">
+                                            <span class="lanke-ar">حساب رقم</span>
+                                            <span>Acc No.</span>
+                                        </td>
+                                        <td colspan="3" class="lanke-val">
+                                            <t t-if="bank['acc_number'] or bank['iban']">
+                                                <span t-if="bank['currency_label']" style="margin-right: 6px;" t-out="bank['currency_label']"/>
+                                                <span t-if="bank['acc_number']" style="font-weight: bold; margin-right: 10px;" t-out="bank['acc_number']"/>
+                                                <span t-if="bank['iban']">IBAN: <strong t-out="bank['iban']"/></span>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+
+                            <!-- Spacer matching empty H column -->
+                            <td style="width: 4%; border: none; padding: 0;"/>
+
+                            <!-- Right: QR Code (24% width matching I:J) -->
+                            <td style="width: 24%; vertical-align: bottom; text-align: center; border: none; padding: 0;">
+                                <div style="border: 1px solid #334155; padding: 6px; box-sizing: border-box;">
+                                    <t t-if="o.qr">
+                                        <img t-att-src="image_data_uri(o.qr)"
+                                             style="width: 118px; height: 118px; object-fit: contain; display: block; margin: 0 auto;"
+                                             alt="QR Code"/>
+                                    </t>
+                                    <t t-else="">
+                                        <div style="width: 118px; height: 118px; margin: 0 auto; border: 1px dashed #94A3B8; display: table;">
+                                            <div style="display: table-cell; vertical-align: middle; text-align: center; font-size: 7pt; color: #64748B; padding: 6px;">
+                                                QR Code<br/>Generated on<br/>Confirmation
+                                            </div>
+                                        </div>
+                                    </t>
+                                    <div style="font-size: 7.2pt; font-weight: bold; margin-top: 4px; color: #0F172A;">
+                                        QR Code <span dir="rtl">الماسح الضوئي</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Rows 43-47: Signatures (aligned under col B on left, col I on right) -->
+                <div style="margin-top: 24px; page-break-inside: avoid;">
+                    <table style="width: 100%; border-collapse: collapse; border: none; table-layout: fixed;">
+                        <tr>
+                            <td style="width: 7%; border: none; padding: 0;"/>
+                            <td style="width: 55%; vertical-align: top; border: none; padding: 0;">
+                                <div style="font-weight: bold; font-size: 8.2pt;">
+                                    <span dir="rtl">قسم المالية</span>
+                                </div>
+                                <div style="font-weight: bold; font-size: 8.2pt; margin-bottom: 20px;">
+                                    Finance Department: __________________________
+                                </div>
+                                <div style="font-weight: bold; font-size: 8.2pt;">
+                                    <span dir="rtl">مدير</span>
+                                </div>
+                                <div style="font-weight: bold; font-size: 8.2pt;">
+                                    Manager: ____________________________________
+                                </div>
+                            </td>
+                            <td style="width: 38%; vertical-align: bottom; border: none; padding: 0;">
+                                <div style="font-weight: bold; font-size: 8.2pt;">
+                                    <span dir="rtl">الأصل مستلم من قبل</span>
+                                </div>
+                                <div style="font-weight: bold; font-size: 8.2pt;">
+                                    Original Received By: _________________________
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_lanke_vat_invoice">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="lanke_invoice_custom.report_lanke_vat_invoice_document"/>
+            </t>
+        </t>
+    </template>
+</odoo>

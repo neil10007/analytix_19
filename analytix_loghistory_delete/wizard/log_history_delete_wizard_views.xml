@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_log_history_delete_wizard_form" model="ir.ui.view">
+        <field name="name">log.history.delete.wizard.form</field>
+        <field name="model">log.history.delete.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Delete Log History (Super Admin)">
+                <div class="alert alert-danger" role="alert">
+                    <strong>Warning:</strong> Deleting log history permanently removes chatter messages,
+                    field tracking values, and direct message attachments from the database.
+                    This action cannot be undone.
+                </div>
+                <group>
+                    <group string="Target Models">
+                        <field name="scope" widget="radio"/>
+                        <field name="model_ids"
+                               widget="many2many_tags"
+                               options="{'no_create': True}"
+                               invisible="scope != 'selected_models'"
+                               required="scope == 'selected_models'"/>
+                        <field name="record_ids_text"
+                               placeholder="e.g. 12, 45, 78"
+                               invisible="scope != 'selected_models'"/>
+                    </group>
+                    <group string="Filters">
+                        <field name="message_type_filter"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="author_id" options="{'no_create': True}"/>
+                        <field name="batch_size"/>
+                    </group>
+                </group>
+                <group string="Preview">
+                    <field name="matching_message_count" readonly="1" class="fw-bold text-danger"/>
+                </group>
+                <footer>
+                    <button name="action_delete_log_history"
+                            string="Delete Log History Permanently"
+                            type="object"
+                            class="btn-danger"
+                            confirm="Are you sure you want to permanently delete all matching log history records? This cannot be undone."/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_log_history_delete_wizard" model="ir.actions.act_window">
+        <field name="name">Delete Log History</field>
+        <field name="res_model">log.history.delete.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="group_ids" eval="[(6, 0, [ref('analytix_loghistory_delete.group_log_history_super_admin')])]"/>
+    </record>
+
+    <menuitem id="menu_log_history_delete_wizard"
+              name="Delete Log History"
+              parent="base.menu_custom"
+              action="action_log_history_delete_wizard"
+              sequence="95"
+              groups="analytix_loghistory_delete.group_log_history_super_admin"/>
+</odoo>

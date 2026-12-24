@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="analytix_loghistory_delete.Chatter"
+       t-inherit="mail.Chatter"
+       t-inherit-mode="extension">
+        <xpath expr="//button[@t-on-click='onClickSearch']" position="after">
+            <button t-if="canClearRecordLogHistory"
+                    class="o-mail-Chatter-clearLogHistory btn btn-link text-danger px-1"
+                    type="button"
+                    aria-label="Clear Log History"
+                    title="Clear All Log History (Super Admin)"
+                    t-att-disabled="state.isSearchOpen"
+                    t-on-click="onClickClearLogHistory">
+                <i class="fa fa-trash" role="img"/>
+            </button>
+        </xpath>
+    </t>
+</templates>

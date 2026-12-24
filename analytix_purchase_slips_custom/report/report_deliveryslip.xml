@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Compact A4 paperformat for Delivery / Receipt / Return Slips with header separator line -->
+    <record id="paperformat_purchase_slip_a4" model="report.paperformat">
+        <field name="name">Purchase &amp; Delivery Slip A4</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">48</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">43</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="stock.action_report_delivery" model="ir.actions.report">
+        <field name="paperformat_id" ref="analytix_purchase_slips_custom.paperformat_purchase_slip_a4"/>
+    </record>
+
+    <!-- Slightly larger company logo and conditional right-aligned Arabic company details aligned with English text -->
+    <template id="external_layout_standard_inherit_analytix_purchase_slips"
+              inherit_id="web.external_layout_standard"
+              priority="20">
+        <xpath expr="//img[hasclass('o_company_logo_small')]" position="attributes">
+            <attribute name="t-att-style">'max-height: 70px; max-width: 220px; width: auto; height: auto; object-fit: contain;' if (o and o._name == 'stock.picking') else None</attribute>
+        </xpath>
+        <xpath expr="//div[@name='company_address']" position="after">
+            <t t-if="o and o._name == 'stock.picking'">
+                <t t-set="arabic_info" t-value="o._get_slip_company_arabic_details(company)"/>
+                <div t-if="arabic_info"
+                     class="col-6 text-end"
+                     name="company_address_arabic"
+                     dir="rtl"
+                     style="line-height: 1.35; font-size: 11.5px;">
+                    <div t-if="arabic_info['name']" class="fw-bold" style="font-size: 13px;" t-esc="arabic_info['name']"/>
+                    <t t-foreach="arabic_info['address_lines']" t-as="ar_line">
+                        <div t-esc="ar_line"/>
+                    </t>
+                    <t t-set="arabic_vat" t-value="forced_vat or arabic_info['vat']"/>
+                    <div t-if="arabic_vat" class="mt-1">
+                        <span class="fw-semibold">الرقم الضريبي: </span>
+                        <span t-esc="arabic_vat"/>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Reusable clean partner details block (Name -> VAT No -> CR No -> Address, without Phone/Email) -->
+    <template id="slip_partner_address_block">
+        <t t-set="pinfo" t-value="o._get_slip_partner_details(target_partner)"/>
+        <div t-if="pinfo" class="small" style="line-height: 1.4;">
+            <div class="fw-bold" style="font-size: 13px;" t-esc="pinfo['name']"/>
+            <div t-if="pinfo['parent_name']" class="text-muted" t-esc="pinfo['parent_name']"/>
+            <div t-if="pinfo['vat']">
+                <span class="fw-semibold">VAT No: </span>
+                <span t-esc="pinfo['vat']"/>
+            </div>
+            <div t-if="pinfo['company_registry']">
+                <span class="fw-semibold">CR No: </span>
+                <span t-esc="pinfo['company_registry']"/>
+            </div>
+            <t t-foreach="pinfo['address_lines']" t-as="addr_line">
+                <div t-esc="addr_line"/>
+            </t>
+        </div>
+    </template>
+
+    <!-- Inherit standard Delivery Slip / Goods Receipt Note report -->
+    <template id="report_delivery_document_inherit_analytix_purchase_slips"
+              inherit_id="stock.report_delivery_document"
+              priority="20">
+
+        <!-- Resolve partner, return flags, labels, address sections, and pricing/VAT data -->
+        <xpath expr="//t[@t-set='partner']" position="replace">
+            <t t-set="partner" t-value="o._get_slip_partner()"/>
+            <t t-set="is_purchase_return" t-value="o._is_purchase_return()"/>
+            <t t-set="is_sales_return" t-value="o._is_sales_return()"/>
+            <t t-set="address_sections" t-value="o._get_slip_address_sections()"/>
+            <t t-set="qty_labels" t-value="o._get_slip_qty_labels()"/>
+            <t t-set="pricing" t-value="o._get_slip_pricing_data()"/>
+        </xpath>
+
+        <!-- Clear default top address slots so the report title appears first at the top of the page -->
+        <xpath expr="//t[@t-set='address']" position="replace">
+            <t t-set="address"/>
+        </xpath>
+        <xpath expr="//t[@t-set='information_block']" position="replace">
+            <t t-set="information_block"/>
+        </xpath>
+
+        <!-- Report Title at the very top of the page (with top separator line below header, no status badge), followed by 2-column Address row -->
+        <xpath expr="//div[hasclass('page')]/h2" position="replace">
+            <div class="border-top pt-2 mb-3" style="margin-top: 2px; border-top-color: #6c757d !important;">
+                <h2 class="m-0 fw-bold" style="font-size: 20px;">
+                    <span t-out="o._get_slip_report_title()"/>
+                    <span class="text-muted ms-2" t-field="o.name">ALF/IN/00001</span>
+                </h2>
+            </div>
+
+            <!-- 2-Column Dynamic Address Section below Report Title -->
+            <div class="row mb-3" name="slip_address_row">
+                <!-- Left Column -->
+                <div class="col-6" name="div_incoming_address">
+                    <div t-if="address_sections['left']" name="slip_left_address">
+                        <div class="text-uppercase fw-bold small text-muted mb-1"
+                             t-out="address_sections['left']['heading']"/>
+                        <div name="partner_header">
+                            <t t-call="analytix_purchase_slips_custom.slip_partner_address_block">
+                                <t t-set="target_partner" t-value="address_sections['left']['partner']"/>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="col-6" name="div_outgoing_address">
+                    <div t-if="address_sections['right']" name="slip_right_address">
+                        <div class="text-uppercase fw-bold small text-muted mb-1"
+                             t-out="address_sections['right']['heading']"/>
+                        <t t-call="analytix_purchase_slips_custom.slip_partner_address_block">
+                            <t t-set="target_partner" t-value="address_sections['right']['partner']"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+
+        <!-- Standardized Metadata Info Strip -->
+        <xpath expr="//div[@id='informations']" position="replace">
+            <div id="informations" class="row g-2 mb-3 p-2 rounded" style="background-color: #f8f9fa; border: 1px solid #dee2e6;">
+                <div t-if="o.origin" class="col-3" name="div_origin">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">
+                        <t t-if="is_purchase_return or is_sales_return">Return Reference</t>
+                        <t t-else="">Source Document</t>
+                    </div>
+                    <div t-field="o.origin" class="fw-semibold small m-0">P00001</div>
+                </div>
+                <div t-if="o.purchase_id and o.purchase_id.partner_ref" class="col-3" name="div_vendor_ref">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">Vendor Reference</div>
+                    <div t-field="o.purchase_id.partner_ref" class="fw-semibold small m-0"/>
+                </div>
+                <div t-if="o.picking_type_id.code == 'internal' and o.partner_id" class="col-3" name="div_contact">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">Contact</div>
+                    <div t-field="o.partner_id" class="fw-semibold small m-0"/>
+                </div>
+                <div t-if="o.state" class="col-3" name="div_sched_date">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">
+                        <span t-out="o._get_slip_date_label()"/>
+                    </div>
+                    <div t-if="o.state == 'done'" t-field="o.date_done" class="fw-semibold small m-0"/>
+                    <div t-else="" t-field="o.scheduled_date" class="fw-semibold small m-0"/>
+                </div>
+                <div t-if="o.picking_type_id" class="col-3" name="div_operation_type">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">Operation Type</div>
+                    <div t-field="o.picking_type_id.name" class="fw-semibold small m-0"/>
+                </div>
+                <div t-if="o.user_id" class="col-3" name="div_operator">
+                    <div class="text-uppercase text-muted fw-bold" style="font-size: 10px;">Responsible</div>
+                    <div t-field="o.user_id" class="fw-semibold small m-0"/>
+                </div>
+            </div>
+        </xpath>
+
+        <!-- Replace both move tables with a unified standardized table including Unit Price, VAT, and Totals -->
+        <xpath expr="//table[@name='stock_move_table']" position="replace">
+            <table class="table table-sm table-bordered mb-3" style="border-color: #dee2e6; font-size: 12px;" name="stock_move_table">
+                <thead>
+                    <tr style="background-color: #f1f3f5;">
+                        <th name="th_sm_sl_no" class="text-center text-nowrap" style="width: 45px;">Sl. No.</th>
+                        <th name="th_sm_product">Product</th>
+                        <th t-if="pricing['has_serial']" name="lot_serial" class="text-end">Lot/Serial</th>
+                        <th name="th_sm_ordered" class="text-end text-nowrap"><span t-out="qty_labels[0]"/></th>
+                        <th name="th_sm_quantity" class="text-end text-nowrap"><span t-out="qty_labels[1]"/></th>
+                        <th name="th_sm_unit_price" class="text-end text-nowrap">Unit Price</th>
+                        <th name="th_sm_taxes" class="text-center text-nowrap">VAT</th>
+                        <th name="th_sm_tax_amount" class="text-end text-nowrap">VAT Amt</th>
+                        <th name="th_sm_total" class="text-end text-nowrap">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="pricing['lines']" t-as="row">
+                        <td class="text-center text-nowrap">
+                            <span t-esc="row['sl_no']"/>
+                        </td>
+                        <td>
+                            <span class="fw-semibold" t-esc="row['product_name']"/>
+                            <p t-if="row['description']" class="text-muted mb-0" style="font-size: 11px;">
+                                <span t-out="row['description']" t-options="{'widget': 'text'}"/>
+                            </p>
+                        </td>
+                        <td t-if="pricing['has_serial']" class="text-end text-nowrap">
+                            <span t-esc="row['lot_name']"/>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <span t-out="format_number(row['qty_ordered'])"/>
+                            <span t-if="row['uom_name']" class="text-muted ms-1" groups="uom.group_uom" t-esc="row['uom_name']"/>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <span t-out="format_number(row['qty_done'])"/>
+                            <span t-if="row['uom_name']" class="text-muted ms-1" groups="uom.group_uom" t-esc="row['uom_name']"/>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <span t-out="row['unit_price']" t-options='{"widget": "monetary", "display_currency": row["currency"]}'/>
+                            <span t-if="row['discount']" class="text-muted ms-1" style="font-size: 10px;">
+                                (-<t t-esc="row['discount']"/>%)
+                            </span>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <span t-esc="row['tax_names']"/>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <span t-out="row['price_tax']" t-options='{"widget": "monetary", "display_currency": row["currency"]}'/>
+                        </td>
+                        <td class="text-end text-nowrap fw-semibold">
+                            <span t-out="row['price_total']" t-options='{"widget": "monetary", "display_currency": row["currency"]}'/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </xpath>
+
+        <!-- Remove duplicate standard done table since unified table above handles both draft and done states -->
+        <xpath expr="//table[@name='stock_move_line_table']" position="replace"/>
+
+        <!-- Add Sl. No. column and consistent styling to the backorder table -->
+        <xpath expr="//table[@name='stock_backorder_table']" position="attributes">
+            <attribute name="class">table table-sm table-bordered mb-3</attribute>
+            <attribute name="style">border-color: #dee2e6; font-size: 12px;</attribute>
+        </xpath>
+        <xpath expr="//table[@name='stock_backorder_table']/thead/tr/th[@name='th_sb_product']" position="before">
+            <th name="th_sb_sl_no" class="text-center text-nowrap" style="width: 45px;">Sl. No.</th>
+        </xpath>
+        <xpath expr="//table[@name='stock_backorder_table']/tbody/tr/td[1]" position="before">
+            <td class="text-center text-nowrap">
+                <span t-out="bo_line_index + 1"/>
+            </td>
+        </xpath>
+
+        <!-- Keep optional Notes / Remarks block -->
+        <xpath expr="//div[@name='signature']" position="after">
+            <div t-if="o.note" class="mt-3 p-2 rounded small" style="background-color: #f8f9fa; border: 1px solid #dee2e6;" name="slip_notes">
+                <div class="fw-bold text-uppercase text-muted mb-1" style="font-size: 10px;">Notes / Remarks</div>
+                <div t-field="o.note"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>
