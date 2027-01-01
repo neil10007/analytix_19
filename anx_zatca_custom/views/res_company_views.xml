@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_inherit_zatca_custom" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.zatca.custom</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook/page[@name='branches']" position="after">
+                <page string="ZATCA" name="zatca_configuration">
+                    <group>
+                        <group string="ZATCA Company Details">
+                            <field name="zatca_company_name"
+                                   placeholder="e.g. Legal Company Name registered with ZATCA"/>
+                            <label for="zatca_street" string="Address"/>
+                            <div class="o_address_format">
+                                <field name="zatca_street" placeholder="Street..." class="o_address_street"/>
+                                <field name="zatca_street2" placeholder="District" class="o_address_street"/>
+                                <field name="zatca_city" placeholder="City" class="o_address_city"/>
+                                <field name="zatca_state_id" class="o_address_state" placeholder="State"
+                                       options='{"no_open": True}'/>
+                                <field name="zatca_zip" placeholder="ZIP" class="o_address_zip"/>
+                                <field name="zatca_country_id" placeholder="Country" class="o_address_country"
+                                       options='{"no_open": True, "no_create": True}'/>
+                                <field name="zatca_building_number" placeholder="Building Number"
+                                       class="o_address_building_number"/>
+                                <field name="zatca_plot_identification" placeholder="Plot Identification"
+                                       class="o_address_plot_identification"/>
+                            </div>
+                        </group>
+                        <group string="ZATCA Tax &amp; Contact">
+                            <field name="zatca_vat" placeholder="e.g. 311325830200003"/>
+                            <field name="zatca_identification_scheme"/>
+                            <field name="zatca_identification_number"
+                                   invisible="zatca_identification_scheme == 'TIN'"
+                                   placeholder="e.g. CR Number"/>
+                            <field name="zatca_industry_id" options='{"no_open": True}'/>
+                            <field name="zatca_phone" class="o_force_ltr"/>
+                            <field name="zatca_email"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
